@@ -1,0 +1,198 @@
+# 个人工作台 · 统一部署编排（9 个服务：网关 + 工作台 + 7 个站点）
+#
+# 结构：
+#   gateway(Caddy) 是唯一对外入口，把 18090–18097 这些端口收在网关容器里；
+#   各站点容器只在内部网络监听，不再发布宿主机端口。
+#   （原 8090/5000/3333/8080/8500/8800/9090/9100 在 NAS 上被占用，已整体迁到 1809x 段）
+#   除工作台外，所有站点先经 forward_auth 向工作台 /api/auth/verify 校验登录态。
+#
+# 与 NAS 上旧容器共存：
+#   刻意不写 container_name，容器名由 compose 自动生成为 workbench-<服务>-1，
+#   不会和 NAS 上原来的 tel / gonshi-formula / ssh-online / zuoye-app / vocab-app /
+#   quote-system / danci 冲突；自定义镜像名统一加 wb- 前缀，避免覆盖旧镜像标签。
+#   旧容器继续占 3333/5000/8080/8500/8800/9090，新栈只用 18090–18097，互不干扰。
+#
+# 用法（在 E:\整合 即本文件所在目录执行）：
+#   cp .env.example .env      # 先改好管理员密码等
+#   docker compose up -d --build
+#   docker compose ps
+#
+# 说明：apps/ 下各项目自带的 docker-compose.yml 不再单独使用，以本文件为准。
+
+name: workbench
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  # ---------- 统一入口网关 ----------
+  gateway:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "18090:18090"   # 工作台（导航首页 + /admin 登录）
+      - "18091:18091"   # ssh 在线运维
+      - "18092:18092"   # gongshi 公式手册
+      - "18093:18093"   # zuoye 暑假打卡
+      - "18094:18094"   # txl 通讯录
+      - "18095:18095"   # vocab 初中单词
+      - "18096:18096"   # danci 单词背诵
+      - "18097:18097"   # quote-system 报价单
+    volumes:
+      - ./gateway/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      workbench:
+        condition: service_healthy
+    logging: *default-logging
+
+  # ---------- 工作台（登录态持有者 + 导航首页） ----------
+  workbench:
+    build: ./workbench
+    image: wb-workbench:local
+    restart: unless-stopped
+    environment:
+      ADMIN_PASSWORD_HASH: "${ADMIN_PASSWORD_HASH:-}"
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD:-}"
+      SESSION_SECRET: "${SESSION_SECRET:-}"
+      # 前面有网关，按 X-Forwarded-For 识别客户端 IP；HTTPS 下 Cookie 自动加 Secure
+      TRUST_PROXY: "1"
+    volumes:
+      - workbench-data:/app/data
+      # 挂载各子站数据目录：读取账号同步到工作台；后台新建/修改用户时写回对应子站（因此需要可写，容器以 root 运行）
+      - ./apps/quote-system/data:/sources/quote-system
+      - ./apps/ssh/data:/sources/ssh
+      - ./apps/txl/data:/sources/txl
+      - ./apps/zuoye/data:/sources/zuoye
+      - ./apps/vocab/data:/sources/vocab
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8090/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    logging: *default-logging
+
+  # ---------- 报价单管理系统 ----------
+  quote-system:
+    build: ./apps/quote-system
+    restart: unless-stopped
+    environment:
+      - FLASK_ENV=production
+      - SSO_HEADER_AUTH=1
+    volumes:
+      - ./apps/quote-system/data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    logging: *default-logging
+
+  # ---------- 初中英语单词背诵系统 ----------
+  danci:
+    build: ./apps/danci
+    restart: unless-stopped
+    environment:
+      - DB_DIR=/app/data
+      - PORT=9090
+    volumes:
+      - ./apps/danci/data:/app/data
+    logging: *default-logging
+
+  # ---------- 初中数理化公式手册 ----------
+  gongshi:
+    build: ./apps/gongshi
+    restart: unless-stopped
+    environment:
+      - PORT=3000
+      - TZ=Asia/Shanghai
+    volumes:
+      - ./apps/gongshi/data:/app/data:ro
+    logging: *default-logging
+
+  # ---------- SSH 在线运维平台 ----------
+  ssh:
+    build: ./apps/ssh
+    image: wb-ssh-online:latest
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      SSO_HEADER_AUTH: "1"
+      # 已有主机凭据是用此密钥加密的，除非重填密码，否则不要改它
+      SECRET_KEY: "${SSH_SECRET_KEY:-please-change-this-secret-key}"
+      ADMIN_USERNAME: "${SSH_ADMIN_USERNAME:-admin}"
+      ADMIN_PASSWORD: "${SSH_ADMIN_PASSWORD:-admin123}"
+      SSH_CONNECT_TIMEOUT: "${SSH_CONNECT_TIMEOUT:-10}"
+      SSH_COMMAND_TIMEOUT: "${SSH_COMMAND_TIMEOUT:-60}"
+      MAX_AUDIT_LOGS: "${MAX_AUDIT_LOGS:-5000}"
+    volumes:
+      - ./apps/ssh/data:/app/data
+    logging: *default-logging
+
+  # ---------- 珠海传媒集团通讯录 ----------
+  txl:
+    build: ./apps/txl
+    image: wb-tel:latest
+    restart: unless-stopped
+    environment:
+      - SESSION_DAYS=7
+      - SESSION_IDLE_MINUTES=30
+      - TRUST_PROXY=1
+      - SSO_HEADER_AUTH=1
+      - TZ=Asia/Shanghai
+    volumes:
+      - ./apps/txl/data:/data
+    logging: *default-logging
+
+  # ---------- 初二暑假学习打卡 ----------
+  zuoye:
+    build: ./apps/zuoye
+    restart: unless-stopped
+    # 容器内进程 uid/gid，需要与本机 uploads/ data/ 目录属主一致（NAS uid 1000）
+    user: "1000:1000"
+    environment:
+      - TZ=Asia/Shanghai
+      - SSO_HEADER_AUTH=1
+    volumes:
+      - ./apps/zuoye/uploads:/app/uploads
+      - ./apps/zuoye/data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/', timeout=5)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+        reservations:
+          memory: 64M
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ---------- 初中考纲词汇 背单词 & 自测 ----------
+  vocab:
+    build: ./apps/vocab
+    image: wb-vocab-app:latest
+    restart: unless-stopped
+    environment:
+      - TZ=Asia/Shanghai
+      - SSO_HEADER_AUTH=1
+    volumes:
+      - ./apps/vocab/data:/app/data
+    logging: *default-logging
+
+volumes:
+  workbench-data:
+  caddy_data:
+  caddy_config:

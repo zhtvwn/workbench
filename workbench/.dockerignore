@@ -1,0 +1,10 @@
+.git
+.env
+data
+backups
+node_modules
+test
+*.md
+*.bak
+*.tmp
+_pv*

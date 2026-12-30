@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ '编辑' if template else '新建' }}模板 - 报价单管理系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50">
+    <!-- 导航栏 -->
+    <nav class="bg-white shadow-sm border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <div class="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center mr-3">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                    </div>
+                    <span class="text-lg font-semibold text-gray-800">报价单管理系统</span>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="{{ url_for('dashboard') }}" class="text-sm text-gray-600 hover:text-gray-900">控制台</a>
+                    <a href="{{ url_for('template_list') }}" class="text-sm text-gray-600 hover:text-gray-900">模板管理</a>
+                    <span class="text-sm text-gray-600">{{ current_user.username }}</span>
+                    <a href="{{ url_for('logout') }}" class="text-sm text-red-600 hover:text-red-700">退出</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="flex">
+        <!-- 侧边栏 -->
+        <aside class="w-64 bg-white border-r border-gray-200 min-h-screen">
+            <nav class="p-4 space-y-1">
+                <a href="{{ url_for('dashboard') }}" class="flex items-center px-4 py-3 text-gray-600 hover:bg-gray-50 rounded-lg transition">
+                    <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
+                    </svg>
+                    控制台
+                </a>
+                <a href="{{ url_for('quote_list') }}" class="flex items-center px-4 py-3 text-gray-600 hover:bg-gray-50 rounded-lg transition">
+                    <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                    报价单管理
+                </a>
+                <a href="{{ url_for('quote_create') }}" class="flex items-center px-4 py-3 text-gray-600 hover:bg-gray-50 rounded-lg transition">
+                    <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                    新建报价单
+                </a>
+                <a href="{{ url_for('template_list') }}" class="flex items-center px-4 py-3 text-gray-700 bg-gray-100 rounded-lg">
+                    <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"></path>
+                    </svg>
+                    模板管理
+                </a>
+            </nav>
+        </aside>
+
+        <!-- 主内容 -->
+        <main class="flex-1 p-8">
+            <div class="mb-6">
+                <h1 class="text-2xl font-bold text-gray-800">{{ '编辑' if template else '新建' }}模板</h1>
+                <p class="text-gray-500">设置报价单的模板信息</p>
+            </div>
+
+            <form method="POST" class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- 基本信息 -->
+                    <div class="col-span-2">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4">基本信息</h3>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">模板名称 *</label>
+                        <input type="text" name="name" required value="{{ template.name if template else '' }}"
+                            class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                            placeholder="例如：标准报价单模板">
+                    </div>
+                    <div class="flex items-center pt-6">
+                        <input type="checkbox" name="is_default" id="is_default" {% if template and template.owner and template.owner.default_template_id == template.id %}checked{% elif template and current_user.default_template_id == template.id %}checked{% endif %}
+                            class="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500">
+                        <label for="is_default" class="ml-2 text-sm text-gray-700">设为默认模板</label>
+                    </div>
+
+                    {% if current_user.role == 'admin' %}
+                    <!-- 管理员：可选择模板所有者 -->
+                    <div class="col-span-2 mt-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4">模板归属</h3>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">模板所有者</label>
+                        <select name="owner_id" class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                            <option value="">-- 选择用户 --</option>
+                            {% for user in users %}
+                            <option value="{{ user.id }}" {% if template and template.owner_id == user.id %}selected{% elif not template and user.id == current_user.id %}selected{% endif %}>{{ user.username }}{% if user.role == 'admin' %}(管理员){% endif %}</option>
+                            {% endfor %}
+                        </select>
+                        <p class="text-xs text-gray-500 mt-1">管理员可以为此模板指定所有者</p>
+                    </div>
+                    {% endif %}
+
+                    <!-- 公司信息 -->
+                    <div class="col-span-2 mt-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4">公司信息</h3>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">公司名称</label>
+                        <input type="text" name="company_name" value="{{ template.company_name or '' }}"
+                            class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                            placeholder="请输入公司名称">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">默认报价人</label>
+                        <input type="text" name="default_salesperson" value="{{ template.default_salesperson or '' }}"
+                            class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                            placeholder="默认报价人姓名">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">联系电话</label>
+                        <input type="text" name="company_phone" value="{{ template.company_phone or '' }}"
+                            class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                            placeholder="例如：010-12345678">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">电子邮箱</label>
+                        <input type="email" name="company_email" value="{{ template.company_email or '' }}"
+                            class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                            placeholder="例如：contact@company.com">
+                    </div>
+                    <div class="col-span-2">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">公司地址</label>
+                        <input type="text" name="company_address" value="{{ template.company_address or '' }}"
+                            class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                            placeholder="请输入公司详细地址">
+                    </div>
+
+                    <!-- 银行信息 -->
+                    <div class="col-span-2 mt-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4">银行账户信息</h3>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">开户银行</label>
+                        <input type="text" name="company_bank" value="{{ template.company_bank or '' }}"
+                            class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                            placeholder="例如：中国工商银行北京分行">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">银行账号</label>
+                        <input type="text" name="company_account" value="{{ template.company_account or '' }}"
+                            class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                            placeholder="请输入银行账号">
+                    </div>
+                </div>
+
+                <div class="mt-8 flex justify-end space-x-4">
+                    <a href="{{ url_for('template_list') }}" class="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition cursor-pointer">
+                        取消
+                    </a>
+                    <button type="submit" class="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition cursor-pointer">
+                        保存模板
+                    </button>
+                </div>
+            </form>
+        </main>
+    </div>
+</body>
+</html>

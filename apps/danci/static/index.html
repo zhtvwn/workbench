@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>初中英语单词背诵系统</title>
+    <style>
+        :root {
+            --primary: #4f6ef7;
+            --primary-light: #eef1ff;
+            --primary-dark: #3b54d4;
+            --success: #34c759;
+            --danger: #ff3b30;
+            --warning: #ff9500;
+            --bg: #f5f7fb;
+            --card-bg: #ffffff;
+            --text: #2d3748;
+            --text-light: #718096;
+            --border: #e2e8f0;
+            --shadow: 0 2px 12px rgba(0,0,0,0.06);
+            --shadow-lg: 0 8px 30px rgba(0,0,0,0.08);
+            --radius: 16px;
+            --radius-sm: 10px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+        .header {
+            background: var(--card-bg);
+            border-bottom: 1px solid var(--border);
+            padding: 14px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+        }
+        .header-logo { font-size: 1.3rem; font-weight: 700; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+        .header-logo .icon { font-size: 1.6rem; }
+        .header-stats { display: flex; gap: 10px; font-size: 0.8rem; align-items: center; flex-wrap: wrap; }
+        .stat-badge {
+            display: flex; align-items: center; gap: 5px;
+            padding: 5px 12px; border-radius: 20px;
+            font-weight: 600; white-space: nowrap;
+        }
+        .stat-badge.total  { background: #ebf4ff; color: #2b6cb0; }
+        .stat-badge.master { background: #f0fff4; color: #276749; }
+        .stat-badge.correct{ background: #fffbeb; color: #9c4221; }
+        .stat-badge.errors { background: #fff5f5; color: #c53030; }
+        .stat-badge .stat-num { font-size: 1.05rem; font-weight: 700; }
+        .header-stats span { font-weight: 600; color: var(--primary); }
+        .header-loading { font-size: 0.8rem; color: var(--warning); }
+        .nav {
+            display: flex; gap: 2px; background: #f1f3f6; padding: 4px;
+            border-radius: 14px; box-shadow: 0 1px 6px rgba(0,0,0,0.05); margin: 18px auto; max-width: 680px;
+            flex-wrap: wrap; justify-content: center;
+        }
+        .nav-btn {
+            flex: 0 0 auto; padding: 9px 12px; border: none; background: transparent;
+            border-radius: 10px; cursor: pointer; font-size: 0.85rem; font-weight: 500;
+            color: var(--text-light); transition: 0.2s ease; white-space: nowrap; font-family: inherit;
+        }
+        .nav-btn:hover { color: var(--primary); background: rgba(79,110,247,0.08); }
+        .nav-btn.active { background: var(--primary); color: white; box-shadow: 0 2px 8px rgba(79,110,247,0.3); }
+        .container { max-width: 800px; margin: 0 auto; padding: 0 16px 40px; }
+        .card {
+            background: var(--card-bg); border-radius: var(--radius); padding: 28px;
+            box-shadow: var(--shadow); border: 1px solid var(--border); margin-bottom: 16px;
+        }
+        .card-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+        .input-group { display: flex; gap: 8px; margin-bottom: 12px; }
+        input, select {
+            padding: 10px 14px; border: 2px solid var(--border); border-radius: var(--radius-sm);
+            font-size: 0.9rem; font-family: inherit; transition: 0.25s ease; background: var(--bg); outline: none;
+        }
+        input:focus, select:focus { border-color: var(--primary); background: white; }
+        input { flex: 1; }
+        .btn {
+            padding: 10px 20px; border: none; border-radius: var(--radius-sm);
+            cursor: pointer; font-size: 0.9rem; font-weight: 600; font-family: inherit; transition: 0.25s ease; white-space: nowrap;
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-dark); transform: translateY(-1px); }
+        .btn-success { background: var(--success); color: white; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-outline { background: transparent; border: 2px solid var(--border); color: var(--text); }
+        .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+        .btn-sm { padding: 6px 12px; font-size: 0.8rem; }
+        .btn-lg { padding: 14px 32px; font-size: 1rem; }
+        .btn-know { background: #e8f5e9; color: #2e7d32; }
+        .btn-know:hover { background: #c8e6c9; }
+        .btn-dunno { background: #fce4ec; color: #c62828; }
+        .btn-dunno:hover { background: #ffcdd2; }
+        .progress-bar { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; margin: 12px 0; }
+        .progress-fill {
+            height: 100%; background: linear-gradient(90deg, var(--primary), #7c8ff7);
+            border-radius: 4px; transition: width 0.4s ease;
+        }
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 16px 0; }
+        .stat-card { background: var(--bg); border-radius: var(--radius-sm); padding: 16px; text-align: center; }
+        .stat-card .stat-num { font-size: 1.8rem; font-weight: 800; color: var(--primary); }
+        .stat-card .stat-label { font-size: 0.8rem; color: var(--text-light); margin-top: 4px; }
+        .word-list { max-height: 500px; overflow-y: auto; }
+        .word-item {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 12px 14px; border-radius: var(--radius-sm); transition: 0.25s ease;
+            border: 1px solid transparent;
+        }
+        .word-item:hover { background: var(--primary-light); border-color: #dde3ff; }
+        .word-item .word-en { font-weight: 700; font-size: 1.05rem; color: var(--primary); min-width: 100px; }
+        .word-item .word-cn { color: var(--text-light); flex: 1; margin: 0 12px; }
+        .word-item .word-tag {
+            font-size: 0.75rem; padding: 2px 8px; border-radius: 20px; background: #fff3cd; color: #856404; margin-right: 8px;
+        }
+        .word-item .word-tag.mastered { background: #d4edda; color: #155724; }
+        .word-item .btn-sm { opacity: 0; transition: 0.25s; }
+        .word-item:hover .btn-sm { opacity: 1; }
+        .flashcard-container { perspective: 1000px; height: 260px; cursor: pointer; margin: 20px 0; }
+        .flashcard {
+            width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 0.5s ease;
+        }
+        .flashcard.flipped { transform: rotateY(180deg); }
+        .flashcard-front, .flashcard-back {
+            position: absolute; width: 100%; height: 100%; backface-visibility: hidden;
+            border-radius: var(--radius); display: flex; flex-direction: column; align-items: center;
+            justify-content: center; border: 2px solid var(--border); background: var(--card-bg);
+            box-shadow: var(--shadow-lg); padding: 24px;
+        }
+        .flashcard-back { transform: rotateY(180deg); }
+        .flashcard .word-display { font-size: 2.8rem; font-weight: 800; color: var(--primary); }
+        .flashcard .pos-badge { display: inline-block; padding: 4px 14px; background: var(--primary-light); color: var(--primary); border-radius: 20px; font-size: 0.9rem; font-weight: 500; margin-top: 6px; }
+        .flashcard .phonetic { font-size: 1rem; color: var(--text-light); margin: 8px 0; }
+        .speaker-btn {
+            background: none; border: none; cursor: pointer; font-size: 0.95rem; padding: 2px 4px;
+            opacity: 0.5; transition: opacity 0.2s; vertical-align: middle; line-height: 1;
+        }
+        .speaker-btn:hover { opacity: 1; }
+        .speaker-btn-fc {
+            position: absolute; top: 12px; right: 16px; background: none; border: 1px solid var(--border);
+            border-radius: 8px; cursor: pointer; font-size: 1.2rem; padding: 6px 10px;
+            opacity: 0.5; transition: opacity 0.2s; line-height: 1;
+        }
+        .speaker-btn-fc:hover { opacity: 1; background: var(--primary-light); }
+        .flashcard .meaning { font-size: 1.4rem; font-weight: 600; color: var(--text); }
+        .flashcard .example { font-size: 1rem; color: var(--text-light); margin-top: 12px; font-style: italic; }
+        .flashcard-hint { text-align: center; color: var(--text-light); font-size: 0.85rem; margin-top: 8px; }
+        .flashcard-controls { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+        .quiz-word { font-size: 2rem; font-weight: 700; text-align: center; margin: 16px 0; color: var(--primary); }
+        .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 20px 0; }
+        .option-btn {
+            padding: 16px; border: 2px solid var(--border); border-radius: var(--radius-sm);
+            cursor: pointer; font-size: 1rem; font-family: inherit; background: var(--card-bg);
+            transition: 0.25s; text-align: center;
+        }
+        .option-btn:hover { border-color: var(--primary); background: var(--primary-light); }
+        .option-btn.correct { border-color: var(--success); background: #d4edda; color: #155724; }
+        .option-btn.wrong { border-color: var(--danger); background: #fce4ec; color: #c62828; }
+        .option-btn:disabled { pointer-events: none; }
+        .result-icon { font-size: 4rem; text-align: center; margin: 12px 0; }
+        .result-score { font-size: 3rem; font-weight: 800; text-align: center; color: var(--primary); }
+        .result-detail { text-align: center; color: var(--text-light); margin: 8px 0; }
+        .toast {
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #2d3748;
+            color: white; padding: 12px 24px; border-radius: 25px; font-size: 0.9rem;
+            z-index: 999; opacity: 0; transition: opacity 0.3s ease; pointer-events: none;
+        }
+        .toast.show { opacity: 1; }
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 200;
+            display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .modal-overlay.show { opacity: 1; pointer-events: all; }
+        .modal {
+            background: var(--card-bg); border-radius: var(--radius); padding: 24px;
+            width: 90%; max-width: 480px; box-shadow: var(--shadow-lg);
+        }
+        .modal h3 { margin-bottom: 16px; }
+        .empty-state { text-align: center; padding: 48px 24px; color: var(--text-light); }
+        .empty-state .icon { font-size: 3rem; display: block; margin-bottom: 12px; }
+        .unit-selector { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; align-items: center; }
+        .unit-chip {
+            padding: 5px 12px; border-radius: 20px; border: 2px solid var(--border);
+            background: var(--bg); cursor: pointer; font-size: 0.8rem; font-family: inherit;
+            transition: 0.25s; white-space: nowrap; user-select: none;
+        }
+        .unit-chip:hover { border-color: var(--primary); }
+        .unit-chip.active { border-color: var(--primary); background: var(--primary-light); color: var(--primary); font-weight: 600; }
+        .error-unit-section { margin-bottom: 20px; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
+        .error-unit-header {
+            background: #fef3e2; padding: 10px 16px; font-weight: 700;
+            display: flex; justify-content: space-between; align-items: center; cursor: pointer; transition: 0.25s;
+        }
+        .error-unit-header:hover { background: #fdeacc; }
+        .error-unit-body { padding: 0 16px; max-height: 0; overflow: hidden; transition: max-height 0.35s ease; }
+        .error-unit-body.open { max-height: 2000px; }
+        .error-word-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #f0f0f0; }
+        .error-word-item:last-child { border-bottom: none; }
+        .hidden { display: none !important; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e0; border-radius: 3px; }
+        .loading-spinner { display: flex; align-items: center; justify-content: center; padding: 40px; color: var(--text-light); gap: 8px; }
+        .spinner { width: 20px; height: 20px; border: 3px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin 0.6s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        /* ───────────── 平板 (≤768px) ───────────── */
+        @media (max-width: 768px) {
+            .header { padding: 10px 14px; flex-wrap: wrap; gap: 6px; }
+            .header-logo { font-size: 1.1rem; }
+            .header-stats { gap: 8px; font-size: 0.72rem; }
+            .nav { margin: 10px 8px; max-width: 100%; padding: 3px; gap: 2px; }
+            .nav-btn { padding: 7px 9px; font-size: 0.75rem; }
+            .container { padding: 0 8px 30px; }
+            .card { padding: 18px; border-radius: 12px; }
+            .card-title { font-size: 1rem; }
+            .flashcard-container { height: 200px; }
+            .flashcard .word-display { font-size: 1.8rem; }
+            .flashcard .meaning { font-size: 1.1rem; }
+            .flashcard .pos-badge { font-size: 0.78rem; padding: 3px 10px; }
+            .quiz-word { font-size: 1.5rem; }
+            .options-grid { grid-template-columns: 1fr; gap: 8px; }
+            .option-btn { padding: 14px 12px; font-size: 0.95rem; }
+            .input-group { flex-wrap: wrap; }
+            .stats-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+            .stat-card { padding: 12px 8px; }
+            .stat-card .stat-num { font-size: 1.4rem; }
+            .word-item { flex-wrap: wrap; gap: 6px; padding: 10px; }
+            .word-item .word-en { min-width: auto; }
+            .word-item .word-cn { margin: 0 6px; flex: 1 1 auto; }
+            .word-item .btn-sm { opacity: 1; }
+            .flashcard-controls { gap: 8px; }
+            .btn-lg { padding: 12px 24px; font-size: 0.95rem; }
+            .modal { width: 95%; padding: 18px; }
+            .toast { width: 90%; font-size: 0.82rem; text-align: center; }
+            .error-word-item { flex-direction: column; align-items: flex-start; gap: 6px; }
+            .error-actions { align-self: flex-end; }
+        }
+        /* ───────────── 手机 (≤480px) ───────────── */
+        @media (max-width: 480px) {
+            .header { padding: 8px 10px; }
+            .header-logo .icon { font-size: 1.2rem; }
+            .header-logo { font-size: 0.95rem; }
+            .header-stats { gap: 6px; font-size: 0.7rem; width: 100%; }
+            .nav { margin: 6px 4px; padding: 2px; border-radius: 10px; }
+            .nav-btn { padding: 6px 7px; font-size: 0.68rem; border-radius: 7px; }
+            .container { padding: 0 4px 24px; }
+            .card { padding: 14px; margin-bottom: 10px; }
+            .flashcard-container { height: 180px; }
+            .flashcard .word-display { font-size: 1.5rem; }
+            .flashcard .meaning { font-size: 1rem; }
+            .flashcard-front, .flashcard-back { padding: 14px; }
+            .quiz-word { font-size: 1.3rem; margin: 10px 0; }
+            .option-btn { padding: 12px 10px; font-size: 0.9rem; }
+            .btn { padding: 8px 14px; font-size: 0.82rem; }
+            .btn-sm { padding: 5px 10px; font-size: 0.75rem; }
+            .btn-lg { padding: 10px 20px; font-size: 0.9rem; }
+            .stats-grid { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+            .stat-card { padding: 10px 6px; }
+            .stat-card .stat-num { font-size: 1.2rem; }
+            .stat-card .stat-label { font-size: 0.7rem; }
+            .input-group input, .input-group select { font-size: 0.82rem; padding: 8px 10px; }
+            .word-item { padding: 8px; font-size: 0.88rem; }
+            .word-item .word-en { font-size: 0.95rem; }
+            .unit-chip { padding: 4px 8px; font-size: 0.72rem; }
+            .modal { width: 97%; padding: 14px; }
+            .empty-state { padding: 30px 16px; }
+            .empty-state .icon { font-size: 2.2rem; }
+            .word-list { max-height: 400px; }
+        }
+        .log-table { width:100%; border-collapse:collapse; font-size:0.85rem; }
+        .log-table th { background:var(--primary-light); color:var(--primary-dark); padding:10px 12px; text-align:left; font-weight:600; white-space:nowrap; }
+        .log-table td { padding:8px 12px; border-bottom:1px solid var(--border); vertical-align:top; }
+        .log-table tr:hover { background:#f7fafc; }
+        .log-ip { font-family:monospace; color:var(--primary); font-weight:500; }
+        .log-device { color:var(--text-light); font-size:0.78rem; }
+        .log-action { font-weight:600; }
+        .log-action.add { color:#38a169; }
+        .log-action.delete { color:#e53e3e; }
+        .log-action.master { color:#d69e2e; }
+        .log-action.correct { color:#3182ce; }
+        .log-action.reset { color:#805ad5; }
+        .log-action.clear { color:#e53e3e; }
+        .log-time { color:var(--text-light); font-size:0.78rem; white-space:nowrap; }
+        .log-filter-bar { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:14px; }
+        .log-filter-bar select,.log-filter-bar input { padding:6px 12px; border:1px solid var(--border); border-radius:8px; font-size:0.85rem; font-family:inherit; }
+        .log-filter-bar select { min-width:120px; }
+        .log-pagination { display:flex; gap:6px; justify-content:center; margin-top:16px; align-items:center; }
+        .log-pagination button { padding:6px 14px; border:1px solid var(--border); border-radius:8px; background:white; cursor:pointer; font-family:inherit; font-size:0.85rem; }
+        .log-pagination button:hover:not(:disabled) { background:var(--primary-light); border-color:var(--primary); }
+        .log-pagination button:disabled { opacity:0.4; cursor:default; }
+        .log-pagination .current { color:var(--primary); font-weight:700; }
+        .log-clear-btn { padding:4px 10px; border:1px solid var(--danger); border-radius:6px; background:white; color:var(--danger); cursor:pointer; font-size:0.75rem; font-family:inherit; }
+        .log-clear-btn:hover { background:#fff5f5; }
+    </style>
+</head>
+<body>
+<div class="header">
+    <div class="header-logo"><span class="icon">📚</span> 英语单词背诵</div>
+    <div class="header-stats">
+        <span class="stat-badge total">📖 总词汇 <b class="stat-num" id="totalCount">-</b></span>
+        <span class="stat-badge master">✅ 已掌握 <b class="stat-num" id="masteredCount">-</b></span>
+        <span class="stat-badge correct">🔥 累计答对 <b class="stat-num" id="correctTotal">-</b></span>
+        <span class="stat-badge errors">❌ 错题 <b class="stat-num" id="errorCount">-</b></span>
+        <span id="syncStatus" class="header-loading"></span>
+        <button id="resetBtn" style="margin-left:4px;background:#e53e3e;color:#fff;border:none;padding:3px 12px;border-radius:20px;cursor:pointer;font-size:0.75rem;font-weight:600;" onclick="showResetDialog()">⚙ 重置</button>
+    </div>
+</div>
+
+<nav class="nav" id="navBar">
+    <button class="nav-btn active" data-page="list">📖 单词库</button>
+    <button class="nav-btn" data-page="flashcard">🃏 闪卡记忆</button>
+    <button class="nav-btn" data-page="quiz">📝 英译汉</button>
+    <button class="nav-btn" data-page="spell">✍️ 汉译英</button>
+    <button class="nav-btn" data-page="errors">📋 错题本</button>
+    <button class="nav-btn" data-page="logs">📊 日志</button>
+</nav>
+
+<div class="container" id="pageContainer">
+    <div class="loading-spinner"><div class="spinner"></div> 加载中...</div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="modal-overlay" id="modalOverlay"><div class="modal" id="modalContent"></div></div>
+
+<script>
+// ==================== API 封装 ====================
+const API = {
+    async get(endpoint) {
+        const res = await fetch(endpoint);
+        if (!res.ok) { const e = await res.json().catch(()=>({})); throw new Error(e.error || res.statusText); }
+        return res.json();
+    },
+    async post(endpoint, data) {
+        const res = await fetch(endpoint, {
+            method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)
+        });
+        if (!res.ok) { const e = await res.json().catch(()=>({})); throw new Error(e.error || res.statusText); }
+        return res.json();
+    },
+    async del(endpoint, data) {
+        const opts = { method: 'DELETE' };
+        if (data) { opts.headers = {'Content-Type': 'application/json'}; opts.body = JSON.stringify(data); }
+        const res = await fetch(endpoint, opts);
+        if (!res.ok) { const e = await res.json().catch(()=>({})); throw new Error(e.error || res.statusText); }
+        return res.json();
+    }
+};
+
+// ==================== 全局状态 ====================
+let stats = { total: 0, mastered: 0, errors: 0, total_correct: 0, grades: [] };
+let currentSearch = '';
+let currentFilterGrade = '';
+let allWordsCache = [];
+
+async function loadAllWordsCache() {
+    try { const d = await API.get('/api/words?page=1&per_page=500'); allWordsCache = d.words; }
+    catch(e) { /* 静默失败，干扰项回退到旧逻辑 */ }
+}
+
+async function loadStats() {
+    try {
+        stats = await API.get('/api/stats');
+        updateHeaderStats();
+    } catch(e) { showSyncError(e.message); }
+}
+
+function updateHeaderStats() {
+    setEl('totalCount', stats.total);
+    setEl('masteredCount', stats.mastered);
+    setEl('correctTotal', stats.total_correct || 0);
+    setEl('errorCount', stats.errors);
+    setEl('syncStatus', '');
+}
+function setEl(id, val) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+}
+
+function showSyncError(msg) {
+    setEl('syncStatus', '⚠ ' + msg);
+}
+
+// ==================== 提示 ====================
+function toast(msg) {
+    const el = document.getElementById('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+// ==================== 系统重置 ====================
+function showResetDialog() {
+    const overlay = document.createElement('div');
+    overlay.id = 'resetOverlay';
+    overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:9999;';
+    overlay.innerHTML = `<div style="background:var(--card-bg);padding:24px;border-radius:12px;width:320px;text-align:center;">
+        <div style="font-size:1.2rem;margin-bottom:12px;">⚠️ 系统重置</div>
+        <div style="color:var(--text-light);font-size:0.85rem;margin-bottom:16px;">此操作将清空所有掌握记录、累计答对和错题数据，不可恢复！</div>
+        <input type="password" id="resetPassword" placeholder="请输入密码" style="width:100%;padding:8px 12px;border:1px solid var(--border);border-radius:6px;margin-bottom:16px;font-size:1rem;">
+        <div style="display:flex;gap:10px;justify-content:center;">
+            <button class="btn btn-outline btn-sm" onclick="document.getElementById('resetOverlay').remove()">取消</button>
+            <button class="btn btn-danger btn-sm" onclick="doReset()">确认重置</button>
+        </div>
+    </div>`;
+    document.body.appendChild(overlay);
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
+    setTimeout(() => document.getElementById('resetPassword').focus(), 100);
+}
+
+async function doReset() {
+    const pwd = document.getElementById('resetPassword').value;
+    if (!pwd) { toast('请输入密码'); return; }
+    try {
+        const res = await fetch('/api/reset', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ password: pwd })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || '重置失败');
+        location.reload();
+    } catch (e) {
+        toast(e.message);
+    }
+}
+
+function shuffle(arr) { const a = [...arr]; for (let i = a.length-1; i>0; i--) { const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+function speakWord(text) {
+    if (!('speechSynthesis' in window)) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'en-US';
+    u.rate = 0.85;
+    speechSynthesis.speak(u);
+}
+
+// ==================== 导航 ====================
+let currentPage = 'list';
+function navigateTo(page) { currentPage = page;
+    document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active', b.dataset.page===page));
+    const c = document.getElementById('pageContainer');
+    switch(page) {
+        case 'list': renderWordList(c); break;
+        case 'flashcard': renderFlashcard(c); break;
+        case 'quiz': renderQuiz(c); break;
+        case 'spell': renderSpell(c); break;
+        case 'errors': renderErrorBook(c); break;
+        case 'logs': renderLogViewer(c); break;
+    }
+}
+
+const navBar = document.getElementById('navBar');
+if (navBar) {
+    navBar.addEventListener('click', e=>{ const b = e.target.closest('.nav-btn'); if(b) navigateTo(b.dataset.page); });
+}
+
+// ==================== 单词库 ====================
+async function renderWordList(container) {
+    container.innerHTML = `<div class="loading-spinner"><div class="spinner"></div> 加载中...</div>`;
+    try {
+        let url = `/api/words?page=1&per_page=500`;
+        if (currentSearch) url += '&search=' + encodeURIComponent(currentSearch);
+        if (currentFilterGrade && currentFilterGrade!=='全部') url += '&grade=' + encodeURIComponent(currentFilterGrade);
+
+        const data = await API.get(url);
+        const words = data.words;
+        const allGrades = stats.grades;
+
+        // 计算当前筛选条件下的统计
+        const isAll = (!currentSearch && currentFilterGrade==='全部');
+        const showTotal = isAll ? stats.total : words.length;
+        const showMastered = isAll ? stats.mastered : words.filter(w=>w.mastered).length;
+        const showPct = showTotal ? Math.round(showMastered/showTotal*100) : 0;
+
+        container.innerHTML = `
+        <div class="card">
+            <div class="card-title">📖 单词库（共 ${showTotal} 个单词）</div>
+            <div class="input-group">
+                <input type="text" id="searchInput" placeholder="🔍 搜索单词..." value="${escapeHtml(currentSearch)}">
+                <button class="btn btn-primary btn-sm" id="searchBtn">🔍 搜索</button>
+                <select id="gradeFilter">
+                    <option value="全部">全部年级</option>
+                    ${allGrades.map(g=>`<option value="${escapeHtml(g)}" ${g===currentFilterGrade?'selected':''}>${escapeHtml(g)}</option>`).join('')}
+                </select>
+                <button class="btn btn-primary" id="addWordBtn">+ 添加单词</button>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" id="wordProgressFill" style="width:${showPct}%"></div></div>
+            <div style="text-align:center;color:var(--text-light);font-size:0.85rem;" id="wordProgressText">
+                掌握进度：<span id="wordMasteredNum">${showMastered}</span> / <span id="wordTotalNum">${showTotal}</span>（<span id="wordMasteredPct">${showPct}</span>%）
+            </div>
+        </div>
+        <div class="card"><div class="word-list" id="wordList"></div></div>`;
+
+        document.getElementById('searchInput').addEventListener('keydown', e=>{ if(e.key==='Enter'){ currentSearch=e.target.value; renderWordList(container); } });
+        document.getElementById('searchBtn').addEventListener('click', ()=>{ currentSearch=document.getElementById('searchInput').value; renderWordList(container); });
+        document.getElementById('gradeFilter').addEventListener('change', e=>{ currentFilterGrade=e.target.value; renderWordList(container); });
+        document.getElementById('addWordBtn').addEventListener('click', showAddWordModal);
+        renderWordItems(words);
+    } catch(e) { container.innerHTML = `<div class="empty-state"><span class="icon">⚠️</span>加载失败：${e.message}</div>`; }
+}
+
+function renderWordItems(words) {
+    const list = document.getElementById('wordList');
+    if (!list) return;
+    if (!words.length) { list.innerHTML = '<div class="empty-state"><span class="icon">📭</span>没有找到匹配的单词</div>'; return; }
+
+    list.innerHTML = words.map(w => {
+        const m = w.mastered;
+        const cc = w.correct_count || 0;
+        return `<div class="word-item" id="word-item-${w.id}">
+            <span class="word-en"><button class="speaker-btn" onclick="event.stopPropagation();speakWord('${escapeHtml(w.en).replace(/'/g, "\\'")}')" title="发音">🔊</button> ${escapeHtml(w.en)}${cc>0?` <span style="color:#a0aec0;font-size:0.75rem;">答对${cc}次</span>`:''}</span>
+            <span class="word-cn">${escapeHtml(w.cn)} <span style="color:#a0aec0;font-size:0.8rem;">${escapeHtml(w.phonetic||'')}</span></span>
+            <span class="word-tag ${m?'mastered':''}" data-grade="${escapeHtml(w.grade)}">${m?'✅已掌握':escapeHtml(w.grade)}</span>
+            <button class="btn btn-outline btn-sm" onclick="event.stopPropagation();toggleMastered(${w.id},${m})">${m?'取消':'标记掌握'}</button>
+        </div>`;
+    }).join('');
+}
+
+async function toggleMastered(id, wasMastered) {
+    try {
+        const r = await API.post(`/api/words/${id}/progress`);
+        await loadStats();
+
+        // 仅在单词库页面做原地DOM更新，避免整页刷新
+        if (currentPage === 'list') {
+            const item = document.getElementById('word-item-' + id);
+            if (item) {
+                const tag = item.querySelector('.word-tag');
+                const btn = item.querySelector('button');
+                if (r.mastered) {
+                    tag.className = 'word-tag mastered';
+                    tag.textContent = '✅已掌握';
+                    btn.textContent = '取消';
+                    btn.setAttribute('onclick', 'event.stopPropagation();toggleMastered(' + id + ',true)');
+                } else {
+                    tag.className = 'word-tag';
+                    tag.textContent = tag.dataset.grade || '';
+                    btn.textContent = '标记掌握';
+                    btn.setAttribute('onclick', 'event.stopPropagation();toggleMastered(' + id + ',false)');
+                }
+            }
+
+            // 原地更新进度条
+            const masterNum = document.getElementById('wordMasteredNum');
+            const totalNum = document.getElementById('wordTotalNum');
+            const pctEl = document.getElementById('wordMasteredPct');
+            const fillEl = document.getElementById('wordProgressFill');
+            if (masterNum && totalNum && pctEl && fillEl) {
+                const curMastered = parseInt(masterNum.textContent) + (r.mastered ? 1 : -1);
+                const curTotal = parseInt(totalNum.textContent);
+                const curPct = curTotal ? Math.round(curMastered / curTotal * 100) : 0;
+                masterNum.textContent = curMastered;
+                pctEl.textContent = curPct;
+                fillEl.style.width = curPct + '%';
+            }
+        } else {
+            await refreshCurrentPage();
+        }
+
+        toast(r.mastered ? `✅ "${r.en}" 已标记为掌握` : `↩️ "${r.en}" 已取消掌握`);
+    } catch(e) { toast('操作失败：'+e.message); }
+}
+
+
+async function refreshCurrentPage() {
+    const c = document.getElementById('pageContainer');
+    switch(currentPage) {
+        case 'list': await renderWordList(c); break;
+        case 'flashcard': await renderFlashcard(c); break;
+        case 'errors': await renderErrorBook(c); break;
+    }
+}
+
+// ==================== 添加单词 ====================
+function showAddWordModal() {
+    const grades = stats.grades.length ? stats.grades : ['未分类'];
+    document.getElementById('modalContent').innerHTML = `
+        <h3>➕ 添加新单词</h3>
+        <div class="input-group"><input type="text" id="newEn" placeholder="英文单词 *" style="flex:1;"></div>
+        <div class="input-group"><input type="text" id="newCn" placeholder="中文释义 *" style="flex:1;"></div>
+        <div class="input-group"><input type="text" id="newPhonetic" placeholder="音标（可选）" style="flex:1;"></div>
+        <div class="input-group"><input type="text" id="newPos" placeholder="词性（可选，如 n. / v. / adj.）" style="flex:1;"></div>
+        <div class="input-group">
+            <input type="text" id="newExample" placeholder="例句（可选）" style="flex:1;">
+            <select id="newGrade" style="width:140px;">${grades.map(g=>`<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join('')}</select>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;">
+            <button class="btn btn-outline" onclick="closeModal()">取消</button>
+            <button class="btn btn-primary" id="confirmAddBtn">确认添加</button>
+        </div>`;
+    document.getElementById('modalOverlay').classList.add('show');
+
+    document.getElementById('confirmAddBtn').onclick = async () => {
+        const en = document.getElementById('newEn').value.trim();
+        const cn = document.getElementById('newCn').value.trim();
+        if (!en || !cn) return toast('请填写英文单词和中文释义！');
+        try {
+            await API.post('/api/words', {
+                en, cn,
+                phonetic: document.getElementById('newPhonetic').value.trim(),
+                example: document.getElementById('newExample').value.trim(),
+                grade: document.getElementById('newGrade').value,
+                pos: document.getElementById('newPos').value.trim()
+            });
+            closeModal();
+            await loadStats();
+            await refreshCurrentPage();
+            toast(`✅ 已添加 "${en}"`);
+        } catch(e) { toast(e.message); }
+    };
+    document.getElementById('modalOverlay').onclick = e => { if (e.target===e.currentTarget) closeModal(); };
+}
+
+function closeModal() { document.getElementById('modalOverlay').classList.remove('show'); }
+
+// ==================== 闪卡记忆 ====================
+let fcWords=[], fcIndex=0, fcKnown=0, fcUnknown=0, fcFilter=[], fcFilterInited=false;
+
+async function renderFlashcard(container) {
+    container.innerHTML = `<div class="loading-spinner"><div class="spinner"></div> 加载中...</div>`;
+    try {
+        const data = await API.get('/api/words?page=1&per_page=500');
+        const allWords = data.words;
+        const allGrades = stats.grades;
+        if (!fcFilterInited) { fcFilter = []; fcFilterInited = true; }
+
+        function filterWords() {
+            let pool = [...allWords];
+            if (fcFilter.length < allGrades.length) pool = pool.filter(w=>fcFilter.includes(w.grade));
+            return pool;
+        }
+
+        function buildUI(pool) {
+            if (!pool.length) {
+                const msg = fcFilter.length === 0 ? '请首先选择对应单元' : '所选单元没有单词';
+                container.innerHTML = `<div class="card"><div class="card-title">🃏 闪卡记忆</div>
+                    <div class="unit-selector">${renderUnitChips(fcFilter,allGrades,'fc')}</div>
+                    <div class="empty-state"><span class="icon">💡</span>${msg}</div></div>`;
+                bindUnitChips(container, allGrades, 'fc', pool);
+                return;
+            }
+            fcWords = shuffle(pool); fcIndex=0; fcKnown=0; fcUnknown=0;
+            container.innerHTML = `<div class="card">
+                <div class="card-title">🃏 闪卡记忆（已选 ${pool.length} 个单词）</div>
+                <div class="unit-selector">${renderUnitChips(fcFilter,allGrades,'fc')}</div>
+                <div class="flashcard-container" onclick="flipCard()" id="fcCard">
+                    <div class="flashcard" id="flashcard">
+                        <div class="flashcard-front"><button class="speaker-btn-fc" onclick="event.stopPropagation();const w=document.getElementById('fcWord').textContent;if(w&&w!=='-'&&w!=='🎉')speakWord(w)" title="发音">🔊</button><div class="word-display" id="fcWord">-</div><div class="pos-badge" id="fcPos"></div><div class="phonetic" id="fcPhonetic"></div></div>
+                        <div class="flashcard-back"><div class="meaning" id="fcMeaning">-</div><div class="example" id="fcExample"></div></div>
+                    </div>
+                </div>
+                <div class="flashcard-hint">👆 点击卡片翻转查看释义</div>
+                <div class="progress-bar"><div class="progress-fill" id="fcProgress" style="width:0%"></div></div>
+                <div style="text-align:center;color:var(--text-light);font-size:0.85rem;">
+                    <span id="fcStatus">0/${fcWords.length}</span> | ✅ <span id="fcKnownCount">0</span> | ❌ <span id="fcUnknownCount">0</span>
+                </div>
+                <div class="flashcard-actions">
+                    <button class="btn btn-know btn-lg" id="fcKnownBtn">✅ 认识</button>
+                    <button class="btn btn-dunno btn-lg" id="fcUnknownBtn">❌ 不认识</button>
+                </div>
+            </div>`;
+            document.getElementById('fcKnownBtn').onclick = ()=> fcAnswer(true, pool, buildUI);
+            document.getElementById('fcUnknownBtn').onclick = ()=> fcAnswer(false, pool, buildUI);
+            bindUnitChips(container, allGrades, 'fc', pool);
+            updateFC();
+        }
+
+        buildUI(filterWords());
+    } catch(e) { container.innerHTML = `<div class="empty-state"><span class="icon">⚠️</span>加载失败：${e.message}</div>`; }
+}
+
+function updateFC() {
+    if (fcIndex >= fcWords.length) {
+        document.getElementById('flashcard').classList.remove('flipped');
+        document.getElementById('fcWord').textContent = '🎉';
+        document.getElementById('fcPhonetic').textContent = '已完成！';
+        document.getElementById('fcPos').textContent = '';
+        document.getElementById('fcMeaning').textContent = `✅ ${fcKnown} | ❌ ${fcUnknown}`;
+        document.getElementById('fcProgress').style.width = '100%';
+        document.getElementById('fcStatus').textContent = `${fcWords.length}/${fcWords.length}`;
+        document.getElementById('fcKnownCount').textContent = fcKnown;
+        document.getElementById('fcUnknownCount').textContent = fcUnknown;
+        return;
+    }
+    const w = fcWords[fcIndex];
+    document.getElementById('flashcard').classList.remove('flipped');
+    document.getElementById('fcWord').textContent = w.en;
+    document.getElementById('fcPos').textContent = w.pos || '';
+    document.getElementById('fcPhonetic').textContent = w.phonetic || '';
+    document.getElementById('fcMeaning').textContent = w.cn;
+    document.getElementById('fcExample').textContent = w.example || '';
+    document.getElementById('fcProgress').style.width = ((fcIndex)/fcWords.length*100)+'%';
+    document.getElementById('fcStatus').textContent = `${fcIndex}/${fcWords.length}`;
+    document.getElementById('fcKnownCount').textContent = fcKnown;
+    document.getElementById('fcUnknownCount').textContent = fcUnknown;
+}
+
+function flipCard() {
+    const card = document.getElementById('flashcard');
+    if (card) card.classList.toggle('flipped');
+}
+
+function fcAnswer(known, pool, buildUI) {
+    if (fcIndex >= fcWords.length) return;
+    const w = fcWords[fcIndex];
+    if (known) {
+        fcKnown++;
+        // 记录掌握，不阻塞UI
+        API.post(`/api/words/${w.id}/correct`).then(()=>loadStats()).catch(()=>{});
+    } else {
+        fcUnknown++;
+    }
+    fcIndex++;
+    if (fcIndex >= fcWords.length) {
+        updateFC();
+        // restart
+        setTimeout(()=>{ fcWords=shuffle(pool); fcIndex=0; fcKnown=0; fcUnknown=0; buildUI(pool); }, 2000);
+        return;
+    }
+    updateFC();
+}
+
+function renderUnitChips(sel, all, mode) {
+    const allSel = sel.length >= all.length;
+    const noneSel = sel.length === 0;
+    return `<button class="unit-chip ${allSel?'active':''}" data-unit="all" data-mode="${mode}">全选</button>
+        <button class="unit-chip ${noneSel&&!allSel?'active':''}" data-unit="none" data-mode="${mode}">全不选</button>
+        ${all.map(u=>`<button class="unit-chip ${sel.includes(u)?'active':''}" data-unit="${escapeHtml(u)}" data-mode="${mode}">${escapeHtml(u)}</button>`).join('')}`;
+}
+
+function bindUnitChips(container, allGrades, mode, pool) {
+    container.querySelectorAll('.unit-chip').forEach(chip=>{
+        chip.onclick = ()=>{
+            const u = chip.dataset.unit;
+            if (u==='all') {
+                if (mode==='fc') fcFilter=[...allGrades];
+                else if (mode==='quiz') quizFilter=[...allGrades];
+                else spellFilter=[...allGrades];
+            } else if (u==='none') {
+                if (mode==='fc') fcFilter=[];
+                else if (mode==='quiz') quizFilter=[];
+                else spellFilter=[];
+            } else {
+                if (mode==='fc') {
+                    fcFilter.includes(u) ? fcFilter=fcFilter.filter(x=>x!==u) : fcFilter=[...fcFilter,u];
+                } else if (mode==='quiz') {
+                    quizFilter.includes(u) ? quizFilter=quizFilter.filter(x=>x!==u) : quizFilter=[...quizFilter,u];
+                } else {
+                    spellFilter.includes(u) ? spellFilter=spellFilter.filter(x=>x!==u) : spellFilter=[...spellFilter,u];
+                }
+            }
+            if (mode==='fc') renderFlashcard(document.getElementById('pageContainer'));
+            else if (mode==='quiz') renderQuiz(document.getElementById('pageContainer'));
+            else renderSpell(document.getElementById('pageContainer'));
+        };
+    });
+}
+
+// ==================== 干扰项辅助 ====================
+function getDistractors(existingOpts, count) {
+    const pool = allWordsCache.filter(w => !existingOpts.includes(w.en) && !existingOpts.includes(w.cn));
+    const result = [];
+    const taken = new Set();
+    while (result.length < count && pool.length) {
+        const r = pool[Math.floor(Math.random() * pool.length)];
+        const key = r.en;
+        if (!taken.has(key)) { taken.add(key); result.push(r); }
+    }
+    return result;
+}
+
+// ==================== 选择题 ====================
+let quizFilter=[], quizWords=[], quizIdx=0, quizCorrect=0, quizTotal=0, quizFilterInited=false;
+
+async function renderQuiz(container) {
+    container.innerHTML = `<div class="loading-spinner"><div class="spinner"></div> 加载中...</div>`;
+    try {
+        const data = await API.get('/api/words?page=1&per_page=500');
+        const allWords = data.words;
+        const allGrades = stats.grades;
+        if (!quizFilterInited) { quizFilter = []; quizFilterInited = true; }
+
+        function filterPool() {
+            let pool = [...allWords];
+            if (quizFilter.length < allGrades.length) pool = pool.filter(w=>quizFilter.includes(w.grade));
+            return pool;
+        }
+
+        function buildQuiz(pool) {
+            if (pool.length < 4) {
+                const msg = quizFilter.length === 0 ? '请首先选择对应单元' : '所选单元单词不足4个';
+                container.innerHTML = `<div class="card"><div class="card-title">📝 英译汉</div>
+                    <div class="unit-selector">${renderUnitChips(quizFilter,allGrades,'quiz')}</div>
+                    <div class="empty-state"><span class="icon">💡</span>${msg}</div></div>`;
+                bindUnitChips(container, allGrades, 'quiz', pool);
+                return;
+            }
+            quizWords = shuffle(pool);
+            quizIdx=0; quizCorrect=0; quizTotal=0;
+            container.innerHTML = `<div class="card">
+                <div class="card-title">📝 英译汉（已选 ${pool.length} 个单词）</div>
+                <div class="unit-selector">${renderUnitChips(quizFilter,allGrades,'quiz')}</div>
+                <div><span id="quizProgress">0/${Math.min(pool.length,20)}</span> | ✅ <span id="quizScore">0</span></div>
+                <div class="quiz-word" id="quizWord">-</div>
+                <div class="options-grid" id="quizOptions"></div>
+                <div id="quizFeedback" style="text-align:center;min-height:24px;"></div>
+            </div>`;
+            bindUnitChips(container, allGrades, 'quiz', pool);
+            nextQuiz();
+        }
+
+        buildQuiz(filterPool());
+    } catch(e) { container.innerHTML = `<div class="empty-state"><span class="icon">⚠️</span>加载失败：${e.message}</div>`; }
+}
+
+function nextQuiz() {
+    if (quizIdx >= quizWords.length) {
+        document.getElementById('quizWord').textContent = '🎉 完成！';
+        document.getElementById('quizProgress').textContent = `${quizTotal}/${quizTotal}`;
+        document.getElementById('quizScore').textContent = quizCorrect;
+        document.getElementById('quizOptions').innerHTML = `<div class="result-detail">正确率：${quizTotal?Math.round(quizCorrect/quizTotal*100):0}%</div>
+            <div style="text-align:center;margin-top:12px;"><button class="btn btn-primary" onclick="renderQuiz(document.getElementById('pageContainer'))">再来一轮</button></div>`;
+        return;
+    }
+    const w = quizWords[quizIdx];
+    const cc = w.correct_count || 0;
+    document.getElementById('quizWord').innerHTML = `${escapeHtml(w.en)}${cc>0?` <span style="font-size:0.7rem;color:#a0aec0;">(答对${cc}次)</span>`:''}`;
+    document.getElementById('quizProgress').textContent = `${quizIdx}/${Math.min(quizWords.length,20)}`;
+    document.getElementById('quizScore').textContent = quizCorrect;
+    document.getElementById('quizFeedback').textContent = '';
+
+    let opts = [w.cn];
+    const others = quizWords.filter(x=>x.en!==w.en);
+    while (opts.length<4 && others.length) {
+        const r = others.splice(Math.floor(Math.random()*others.length),1)[0];
+        if (!opts.includes(r.cn)) opts.push(r.cn);
+    }
+    if (opts.length < 4) {
+        const dists = getDistractors(opts, 4 - opts.length);
+        dists.forEach(d => opts.push(d.cn));
+    }
+    while (opts.length<4) opts.push('___');
+    opts = shuffle(opts);
+
+    document.getElementById('quizOptions').innerHTML = opts.map((o,i)=>`
+        <button class="option-btn" data-answer="${escapeHtml(o)}" data-idx="${i}" onclick="checkQuizAnswer(this,'${escapeHtml(w.cn).replace(/'/g,"\\'")}',${w.id})">${escapeHtml(o)}</button>
+    `).join('');
+}
+
+async function checkQuizAnswer(btn, ans, wordId) {
+    quizTotal++;
+    const buttons = document.querySelectorAll('.option-btn');
+    buttons.forEach(b=>b.disabled=true);
+    buttons.forEach(b=>{ if(b.dataset.answer===ans) b.classList.add('correct'); });
+
+    if (btn.dataset.answer === ans) {
+        quizCorrect++;
+        document.getElementById('quizFeedback').innerHTML = '<span style="color:var(--success);">✅ 正确！</span>';
+        // 记录掌握
+        try { await API.post(`/api/words/${wordId}/correct`); await loadStats(); } catch(e){}
+    } else {
+        btn.classList.add('wrong');
+        document.getElementById('quizFeedback').innerHTML = '<span style="color:var(--danger);">❌ 错误！正确答案是：'+ans+'</span>';
+        // 加入错题本
+        try { await API.post('/api/errors', {word_id:wordId}); await loadStats(); } catch(e){}
+    }
+    document.getElementById('quizScore').textContent = quizCorrect;
+    setTimeout(()=>{ quizIdx++; nextQuiz(); }, 1200);
+}
+
+// ==================== 拼写测试 ====================
+let spellFilter=[], spellWords=[], spellIdx=0, spellCorrect=0, spellTotal=0, spellFilterInited=false;
+
+async function renderSpell(container) {
+    container.innerHTML = `<div class="loading-spinner"><div class="spinner"></div> 加载中...</div>`;
+    try {
+        const data = await API.get('/api/words?page=1&per_page=500');
+        const allWords = data.words;
+        const allGrades = stats.grades;
+        if (!spellFilterInited) { spellFilter = []; spellFilterInited = true; }
+
+        function filterPool() {
+            let pool = [...allWords];
+            if (spellFilter.length < allGrades.length) pool = pool.filter(w=>spellFilter.includes(w.grade));
+            return pool;
+        }
+
+        function buildSpell(pool) {
+            if (pool.length < 4) {
+                const msg = spellFilter.length === 0 ? '请首先选择对应单元' : '所选单元单词不足4个';
+                container.innerHTML = `<div class="card"><div class="card-title">✍️ 汉译英</div>
+                    <div class="unit-selector">${renderUnitChips(spellFilter,allGrades,'spell')}</div>
+                    <div class="empty-state"><span class="icon">💡</span>${msg}</div></div>`;
+                bindUnitChips(container, allGrades, 'spell', pool);
+                return;
+            }
+            spellWords = shuffle(pool);
+            spellIdx=0; spellCorrect=0; spellTotal=0;
+            container.innerHTML = `<div class="card">
+                <div class="card-title">✍️ 汉译英（已选 ${pool.length} 个单词）</div>
+                <div class="unit-selector">${renderUnitChips(spellFilter,allGrades,'spell')}</div>
+                <div><span id="spellProgress">0/${Math.min(pool.length,20)}</span> | ✅ <span id="spellScore">0</span></div>
+                <div class="quiz-word" id="spellHint">-</div>
+                <div class="options-grid" id="spellOptions"></div>
+                <div id="spellFeedback" style="text-align:center;min-height:24px;"></div>
+            </div>`;
+            bindUnitChips(container, allGrades, 'spell', pool);
+            nextSpell();
+        }
+
+        buildSpell(filterPool());
+    } catch(e) { container.innerHTML = `<div class="empty-state"><span class="icon">⚠️</span>加载失败：${e.message}</div>`; }
+}
+
+function nextSpell() {
+    if (spellIdx >= spellWords.length) {
+        document.getElementById('spellHint').textContent = '🎉 完成！';
+        document.getElementById('spellProgress').textContent = `${spellTotal}/${spellTotal}`;
+        document.getElementById('spellScore').textContent = spellCorrect;
+        document.getElementById('spellOptions').innerHTML = `<div class="result-detail">正确率：${spellTotal?Math.round(spellCorrect/spellTotal*100):0}%</div>
+            <div style="text-align:center;margin-top:12px;"><button class="btn btn-primary" onclick="renderSpell(document.getElementById('pageContainer'))">再来一轮</button></div>`;
+        return;
+    }
+    const w = spellWords[spellIdx];
+    const cc = w.correct_count || 0;
+    document.getElementById('spellHint').innerHTML = `${escapeHtml(w.cn)}${cc>0?` <span style="font-size:0.7rem;color:#a0aec0;">(答对${cc}次)</span>`:''}`;
+    document.getElementById('spellProgress').textContent = `${spellIdx}/${Math.min(spellWords.length,20)}`;
+    document.getElementById('spellScore').textContent = spellCorrect;
+    document.getElementById('spellFeedback').textContent = '';
+
+    let opts = [w.en];
+    const others = spellWords.filter(x=>x.en!==w.en);
+    while (opts.length<4 && others.length) {
+        const r = others.splice(Math.floor(Math.random()*others.length),1)[0];
+        if (!opts.includes(r.en)) opts.push(r.en);
+    }
+    if (opts.length < 4) {
+        const dists = getDistractors(opts, 4 - opts.length);
+        dists.forEach(d => opts.push(d.en));
+    }
+    while (opts.length<4) opts.push('___');
+    opts = shuffle(opts);
+
+    document.getElementById('spellOptions').innerHTML = opts.map((o,i)=>`
+        <button class="option-btn" data-answer="${escapeHtml(o)}" data-idx="${i}" onclick="checkSpellAnswer(this,'${escapeHtml(w.en).replace(/'/g,"\\'")}',${w.id})">${escapeHtml(o)}</button>
+    `).join('');
+}
+
+async function checkSpellAnswer(btn, ans, wordId) {
+    spellTotal++;
+    const buttons = document.querySelectorAll('#spellOptions .option-btn');
+    buttons.forEach(b=>b.disabled=true);
+    buttons.forEach(b=>{ if(b.dataset.answer===ans) b.classList.add('correct'); });
+
+    if (btn.dataset.answer === ans) {
+        spellCorrect++;
+        document.getElementById('spellFeedback').innerHTML = '<span style="color:var(--success);">✅ 正确！</span>';
+        // 记录掌握
+        try { await API.post(`/api/words/${wordId}/correct`); await loadStats(); } catch(e){}
+    } else {
+        btn.classList.add('wrong');
+        document.getElementById('spellFeedback').innerHTML = `<span style="color:var(--danger);">❌ 错误！正确答案是：${ans}</span>`;
+        try { await API.post('/api/errors', {word_id:wordId}); await loadStats(); } catch(e){}
+    }
+    document.getElementById('spellScore').textContent = spellCorrect;
+    setTimeout(()=>{ spellIdx++; nextSpell(); }, 1200);
+}
+
+// ==================== 错题本 ====================
+async function renderErrorBook(container) {
+    container.innerHTML = `<div class="loading-spinner"><div class="spinner"></div> 加载中...</div>`;
+    try {
+        const data = await API.get('/api/errors');
+        const errors = data.errors;
+        if (!errors.length) {
+            container.innerHTML = `<div class="card"><div class="card-title">📋 错题本</div>
+                <div class="empty-state"><span class="icon">📭</span>暂无错题，继续保持！</div></div>`;
+            return;
+        }
+        // 按 grade 分组
+        const grouped = {};
+        errors.forEach(e=>{ const g=e.grade||'未分类'; if(!grouped[g]) grouped[g]=[]; grouped[g].push(e); });
+
+        currentErrorWords = errors.map(e=>({id:e.id,en:e.en,cn:e.cn,phonetic:e.phonetic||'',pos:e.pos||'',error_id:e.error_id}));
+        container.innerHTML = `<div class="card">
+            <div class="card-title">📋 错题本（共 ${errors.length} 个错题）</div>
+            <div style="margin-bottom:12px;">
+                <button class="btn btn-primary btn-sm" onclick="renderErrorPractice(document.getElementById('pageContainer'),currentErrorWords)">▶ 练习全部错题</button>
+            </div>
+            ${Object.entries(grouped).map(([grade,list])=>`
+                <div class="error-unit-section">
+                    <div class="error-unit-header" onclick="this.nextElementSibling.classList.toggle('open');this.querySelector('.arrow').classList.toggle('open')">
+                        📦 ${grade} <span style="font-weight:400;color:var(--text-light);">${list.length} 个</span>
+                        <span class="arrow">▶</span>
+                    </div>
+                    <div class="error-unit-body">
+                        ${list.map(w=>`
+                            <div class="error-word-item">
+                                <div><strong style="color:var(--primary);">${escapeHtml(w.en)}</strong> — ${escapeHtml(w.cn)} <span style="color:#a0aec0;font-size:0.8rem;">${escapeHtml(w.phonetic||'')}</span></div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('')}
+        </div>`;
+    } catch(e) { container.innerHTML = `<div class="empty-state"><span class="icon">⚠️</span>加载失败：${e.message}</div>`; }
+}
+
+// ==================== 错题练习 ====================
+let epWords=[], epIdx=0, epCorrect=0, epTotal=0, currentErrorWords=[];
+
+function renderErrorPractice(container, words) {
+    epWords = shuffle(words);
+    epIdx=0; epCorrect=0; epTotal=0;
+    container.innerHTML = `<div class="card">
+        <div class="card-title">🔄 错题练习（共 ${epWords.length} 个错题）</div>
+        <div style="margin-bottom:12px;">
+            <button class="btn btn-outline btn-sm" onclick="renderErrorBook(document.getElementById('pageContainer'))">← 返回错题本</button>
+        </div>
+        <div><span id="epProgress">0/${Math.min(epWords.length,30)}</span> | ✅ <span id="epScore">0</span></div>
+        <div class="quiz-word" id="epHint">-</div>
+        <div class="options-grid" id="epOptions"></div>
+        <div id="epFeedback" style="text-align:center;min-height:24px;"></div>
+    </div>`;
+    nextEP();
+}
+
+function nextEP() {
+    if (epIdx >= epWords.length) {
+        document.getElementById('epHint').textContent = '🎉 完成！';
+        document.getElementById('epProgress').textContent = `${epTotal}/${epTotal}`;
+        document.getElementById('epScore').textContent = epCorrect;
+        document.getElementById('epOptions').innerHTML = `<div class="result-detail">正确率：${epTotal?Math.round(epCorrect/epTotal*100):0}%</div>
+            <div style="text-align:center;margin-top:12px;">
+                <button class="btn btn-primary" onclick="renderErrorPractice(document.getElementById('pageContainer'),epWords)">再来一轮</button>
+                <button class="btn btn-outline" onclick="renderErrorBook(document.getElementById('pageContainer'))">← 返回错题本</button>
+            </div>`;
+        return;
+    }
+    const w = epWords[epIdx];
+    document.getElementById('epHint').textContent = w.cn;
+    document.getElementById('epProgress').textContent = `${epIdx}/${Math.min(epWords.length,30)}`;
+    document.getElementById('epScore').textContent = epCorrect;
+    document.getElementById('epFeedback').textContent = '';
+
+    let opts = [w.en];
+    const others = epWords.filter(x=>x.en!==w.en);
+    while (opts.length<4 && others.length) {
+        const r = others.splice(Math.floor(Math.random()*others.length),1)[0];
+        if (!opts.includes(r.en)) opts.push(r.en);
+    }
+    if (opts.length < 4) {
+        const dists = getDistractors(opts, 4 - opts.length);
+        dists.forEach(d => opts.push(d.en));
+    }
+    while (opts.length<4) opts.push('___'); // 极端兜底，无缓存可用
+    opts = shuffle(opts);
+
+    document.getElementById('epOptions').innerHTML = opts.map((o,i)=>`
+        <button class="option-btn" data-answer="${escapeHtml(o)}" data-idx="${i}" onclick="checkEPAnswer(this,'${escapeHtml(w.en).replace(/'/g,"\\'")}',${w.error_id},${w.id})">${escapeHtml(o)}</button>
+    `).join('');
+}
+
+async function checkEPAnswer(btn, ans, errorId, wordId) {
+    epTotal++;
+    const buttons = document.querySelectorAll('#epOptions .option-btn');
+    buttons.forEach(b=>b.disabled=true);
+    buttons.forEach(b=>{ if(b.dataset.answer===ans) b.classList.add('correct'); });
+
+    if (btn.dataset.answer === ans) {
+        epCorrect++;
+        document.getElementById('epFeedback').innerHTML = '<span style="color:var(--success);">✅ 正确！</span>';
+        // 记录掌握 + 从错题本移除
+        try { await API.post(`/api/words/${wordId}/correct`); await API.del(`/api/errors/${errorId}`); await loadStats(); } catch(e){}
+    } else {
+        btn.classList.add('wrong');
+        document.getElementById('epFeedback').innerHTML = `<span style="color:var(--danger);">❌ 错误！正确答案是：${ans}</span>`;
+    }
+    document.getElementById('epScore').textContent = epCorrect;
+    setTimeout(()=>{ epIdx++; nextEP(); }, 1000);
+}
+
+// ==================== 日志查看器 ====================
+let logPage=1, logActionFilter='', logIpFilter='', logActionsList=[];
+async function renderLogViewer(container) {
+    container.innerHTML = `<div class="loading-spinner"><div class="spinner"></div> 加载中...</div>`;
+    try {
+        const [logData, actData] = await Promise.all([
+            API.get(`/api/logs?page=${logPage}&per_page=30` + (logActionFilter ? '&action='+encodeURIComponent(logActionFilter) : '') + (logIpFilter ? '&ip='+encodeURIComponent(logIpFilter) : '')),
+            API.get('/api/logs/actions')
+        ]);
+        logActionsList = actData.actions || [];
+        const logs = logData.logs;
+        if (!logs.length) {
+            container.innerHTML = `<div class="card"><div class="card-title">📊 操作日志</div>
+                <div class="log-filter-bar">${buildLogFilters()}</div>
+                <div class="empty-state"><span class="icon">📭</span>暂无日志记录</div></div>`;
+            bindLogFilterEvents(container);
+            return;
+        }
+        let html = `<div class="card">
+            <div class="card-title" style="display:flex;justify-content:space-between;align-items:center;">
+                📊 操作日志（共 ${logData.total} 条）
+                <button class="log-clear-btn" onclick="clearLogs()">清空日志</button>
+            </div>
+            <div class="log-filter-bar">${buildLogFilters()}</div>
+            <div style="overflow-x:auto;">
+            <table class="log-table">
+                <thead><tr><th>时间</th><th>IP</th><th>设备</th><th>操作</th><th>详情</th></tr></thead>
+                <tbody>`;
+        logs.forEach(l => {
+            let actionClass = '';
+            if (l.action.includes('添加')||l.action.includes('答对')) actionClass='add';
+            else if (l.action.includes('删除')) actionClass='delete';
+            else if (l.action.includes('掌握')||l.action.includes('取消')) actionClass='master';
+            else if (l.action.includes('答对')) actionClass='correct';
+            else if (l.action.includes('重置')) actionClass='reset';
+            else if (l.action.includes('清空')) actionClass='clear';
+            html += `<tr>
+                <td class="log-time">${l.created_at}</td>
+                <td><span class="log-ip">${escapeHtml(l.ip_address)}</span></td>
+                <td><span class="log-device">${escapeHtml(l.device_info||'未知')}</span></td>
+                <td><span class="log-action ${actionClass}">${escapeHtml(l.action)}</span></td>
+                <td>${escapeHtml(l.details)}</td>
+            </tr>`;
+        });
+        html += `</tbody></table></div>`;
+        const tp = logData.total_pages;
+        html += `<div class="log-pagination">
+            <button onclick="logPage=1;renderLogViewer(document.getElementById('pageContainer'))" ${logPage<=1?'disabled':''}>首页</button>
+            <button onclick="logPage--;renderLogViewer(document.getElementById('pageContainer'))" ${logPage<=1?'disabled':''}>上一页</button>
+            <span class="current">${logPage} / ${tp}</span>
+            <button onclick="logPage++;renderLogViewer(document.getElementById('pageContainer'))" ${logPage>=tp?'disabled':''}>下一页</button>
+            <button onclick="logPage=${tp};renderLogViewer(document.getElementById('pageContainer'))" ${logPage>=tp?'disabled':''}>末页</button>
+        </div></div>`;
+        container.innerHTML = html;
+        bindLogFilterEvents(container);
+    } catch(e) { container.innerHTML = `<div class="empty-state"><span class="icon">⚠️</span>加载失败：${e.message}</div>`; }
+}
+
+function buildLogFilters() {
+    const opts = logActionsList.map(a => `<option value="${escapeHtml(a)}" ${a===logActionFilter?'selected':''}>${escapeHtml(a)}</option>`).join('');
+    return `<select id="logActionFilter"><option value="">全部操作</option>${opts}</select>
+        <input id="logIpFilter" type="text" placeholder="搜索IP..." value="${escapeHtml(logIpFilter)}">`;
+}
+
+function bindLogFilterEvents(container) {
+    const sel = container.querySelector('#logActionFilter');
+    const inp = container.querySelector('#logIpFilter');
+    if (sel) sel.addEventListener('change', () => { logActionFilter = sel.value; logPage = 1; renderLogViewer(container); });
+    if (inp) inp.addEventListener('input', (e) => { logIpFilter = e.target.value; logPage = 1; renderLogViewer(container); });
+}
+
+async function clearLogs() {
+    const pwd = prompt('请输入管理员密码（24752475）以清空日志：');
+    if (!pwd) return;
+    try {
+        const r = await API.del('/api/logs', { password: pwd });
+        alert(r.message);
+        logPage = 1; renderLogViewer(document.getElementById('pageContainer'));
+    } catch(e) { alert('清空失败：' + e.message); }
+}
+
+// ==================== 工具函数 ====================
+function escapeHtml(str) {
+    if (!str) return '';
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ==================== 初始化 ====================
+async function init() {
+    try {
+        await loadStats();
+        loadAllWordsCache();
+        navigateTo('list');
+    } catch(e) {
+        const container = document.getElementById('pageContainer');
+        if (container) {
+            container.innerHTML =
+                '<div class="card" style="background:#fff5f5;border:2px solid #ff3b30;">'+
+                '<div class="card-title">❌ 无法连接服务</div>'+
+                '<div style="color:#c62828;">请确保后端服务已启动。<br>错误：'+escapeHtml(e.message)+'</div></div>';
+        }
+        showSyncError('无法连接');
+    }
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+} else {
+    init();
+}
+</script>
+</body>
+</html>

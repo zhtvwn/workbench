@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚙️</text></svg>">
+<title>用户管理 · 初中考纲词汇</title>
+<style>
+  :root {
+    --primary: #007AFF; --primary-dark: #0062CC; --bg: #F2F2F7; --card: #fff;
+    --text: #1C1C1E; --muted: #8E8E93; --green: #34C759; --red: #FF3B30;
+    --amber: #FF9500; --radius: 12px; --shadow: 0 1px 10px rgba(0,0,0,.07); --hairline: rgba(60,60,67,.18);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+    background: var(--bg); color: var(--text); min-height: 100vh;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 16px 16px 60px; }
+  header {
+    background: #F9F9F9; color: var(--text);
+    border-bottom: .5px solid var(--hairline); padding: 20px 20px 16px;
+    margin-bottom: 12px;
+  }
+  header h1 { font-size: 28px; font-weight: 800; letter-spacing: -.5px; }
+  header .sub { font-size: 13px; color: var(--muted); margin-top: 4px; text-align: right; }
+  header .sub a, .back { color: var(--primary); font-size: 13px; text-decoration: none; font-weight: 600; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.05); border-radius: 9px; padding: 6px 12px; display: inline-block; }
+  .card {
+    background: var(--card); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 18px; margin-bottom: 14px;
+  }
+  h2.sect { font-size: 15px; margin-bottom: 12px; }
+  label.lbl { font-size: 13px; color: var(--muted); display: block; margin-bottom: 6px; }
+  input, select {
+    width: 100%; border: 1px solid #D1D1D6; border-radius: 10px;
+    padding: 11px 13px; font-size: 14px; outline: none; font-family: inherit; background: #F2F2F7;
+  }
+  input:focus, select:focus { border-color: var(--primary); background: #fff; }
+  .row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+  .grow { flex: 1; min-width: 120px; }
+  button.btn {
+    border: none; border-radius: 12px; padding: 11px 18px; cursor: pointer;
+    font-family: inherit; font-size: 14px; font-weight: 600;
+    background: var(--primary); color: #fff; transition: opacity .15s;
+  }
+  button.btn:active { opacity: .4; }
+  button.btn.ghost {
+    background: rgba(0,122,255,.12); border: none; color: var(--primary); font-weight: 600;
+    padding: 8px 14px; font-size: 12px; border-radius: 10px;
+  }
+  button.btn.ghost.danger { color: var(--red); background: rgba(255,59,48,.12); }
+  .switch { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
+  .switch .track {
+    width: 51px; height: 31px; border-radius: 16px; background: #E9E9EB;
+    position: relative; cursor: pointer; transition: background .2s; flex-shrink: 0;
+  }
+  .switch .track.on { background: #34C759; }
+  .switch .knob {
+    position: absolute; top: 2px; left: 2px; width: 27px; height: 27px;
+    border-radius: 50%; background: #fff; transition: left .2s; box-shadow: 0 2px 5px rgba(0,0,0,.2);
+  }
+  .switch .track.on .knob { left: 22px; }
+  .switch .desc { font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .switch .desc b { color: var(--text); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: var(--muted); font-weight: 500; padding: 8px 6px; font-size: 12px; }
+  td { padding: 10px 6px; border-top: 1px solid #E5E5EA; vertical-align: middle; }
+  .tag {
+    display: inline-block; border-radius: 8px; padding: 2px 9px; font-size: 12px; font-weight: 600;
+  }
+  .tag.admin { background: rgba(255,149,0,.16); color: #C93400; }
+  .tag.user { background: rgba(0,122,255,.12); color: #0062CC; }
+  .ops { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .msg { text-align: center; font-size: 13px; color: var(--green); min-height: 18px; margin-top: 8px; }
+  .msg.err { color: var(--red); }
+  .tip { font-size: 12px; color: var(--muted); margin-top: 10px; line-height: 1.6; }
+  #gate { display: none; text-align: center; padding: 80px 20px; color: var(--muted); font-size: 14px; }
+  /* 重置密码弹窗：Electron 不支持 prompt，用页面内弹窗替代 */
+  #resetCard {
+    position: fixed; inset: 0; z-index: 9999; padding: 20px;
+    background: rgba(0,0,0,.38); display: none;
+    align-items: center; justify-content: center;
+  }
+  #resetCard .modal-card {
+    width: 100%; max-width: 420px; background: #fff; border-radius: 16px;
+    box-shadow: 0 14px 44px rgba(0,0,0,.22); padding: 20px;
+  }
+  /* 学习进度查看 */
+  .progress-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .progress-table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 640px; }
+  .progress-table th { text-align: left; color: var(--muted); font-weight: 500; padding: 8px 6px; font-size: 11px; white-space: nowrap; border-bottom: 1.5px solid #E5E5EA; }
+  .progress-table td { padding: 9px 6px; border-top: 1px solid #E5E5EA; vertical-align: middle; }
+  .progress-table tr.main { cursor: pointer; transition: background .1s; }
+  .progress-table tr.main:hover { background: #F9F9FB; }
+  .progress-table tr.detail-row { display: none; }
+  .progress-table tr.detail-row.open { display: table-row; }
+  .progress-table .detail-cell { background: #F9F9FB; padding: 14px; }
+  .progress-table .num { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .progress-table .num.known { color: var(--green); }
+  .progress-table .num.unknown { color: var(--red); }
+  .progress-table .num.muted { color: #94a3b8; }
+  .progress-table .num.pass { color: #0062CC; }
+  .tag.k-true { background: rgba(52,199,89,.14); color: #248A3D; }
+  .tag.k-false { background: rgba(255,59,48,.12); color: #C93400; }
+  .subhead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .subhead h2.sect { margin-bottom: 0; }
+  .subhead .right { margin-left: auto; font-size: 12px; color: var(--muted); }
+  .mark-list, .pass-list { max-height: 360px; overflow-y: auto; border: 1px solid #E5E5EA; border-radius: 10px; padding: 4px 10px; background: #fff; }
+  .mark-item, .pass-item { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid #F2F2F7; font-size: 13px; }
+  .mark-item:last-child, .pass-item:last-child { border-bottom: none; }
+  .mark-item .w, .pass-item .w { font-weight: 600; min-width: 80px; }
+  .mark-item .m, .pass-item .m { color: var(--muted); font-size: 12px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mark-item .t, .pass-item .t { color: #94a3b8; font-size: 11px; min-width: 100px; text-align: right; white-space: nowrap; }
+  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .detail-grid .col-title { font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+  .detail-foot { font-size: 11px; color: #94a3b8; margin-top: 10px; padding-top: 8px; border-top: 1px dashed #E5E5EA; }
+  @media (max-width: 640px) {
+    .detail-grid { grid-template-columns: 1fr; }
+    .progress-table { font-size: 11px; }
+    .subhead .right { margin-left: 0; flex-basis: 100%; }
+    /* 手机端隐藏次要列: 权限 / 未学 / 完整时间 / 百分比, 核心四列保留 */
+    .progress-table th.hide-mob, .progress-table td.hide-mob { display: none; }
+  }
+  /* 桌面端: 像 logs.html 一样扩展容器宽度, 让 8 列表格不再挤 */
+  @media (min-width: 1024px) {
+    .wrap { max-width: 1100px; padding-bottom: 40px; }
+    /* 详情两列在宽屏上各自更宽, 释义不再被截断 */
+    .detail-grid { grid-template-columns: 1.4fr 1fr; }
+    .progress-table { font-size: 13px; }
+  }
+  /* 中等屏幕(平板横放/小桌面): 折中宽度, 详情两列等宽 */
+  @media (min-width: 640px) and (max-width: 1023px) {
+    .wrap { max-width: 880px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap" id="main" style="display:none">
+  <header>
+    <h1>⚙️ 用户管理</h1>
+    <div class="sub">
+      <a class="back" href="/">← 返回背单词</a> &nbsp;·&nbsp; <a class="back" href="/logs.html">📊 访问日志</a>
+    </div>
+  </header>
+
+  <!-- 匿名访问开关 -->
+  <div class="card">
+    <h2 class="sect">匿名访问开关</h2>
+    <div class="switch">
+      <div class="track" id="anonTrack"><div class="knob"></div></div>
+      <div class="desc" id="anonDesc"></div>
+    </div>
+    <div class="msg" id="anonMsg"></div>
+    <div class="tip">开启：任何人打开即可背单词（无需登录）。关闭：必须登录后才能访问学习页面；访问日志仅管理员可见。</div>
+  </div>
+
+  <!-- 统计栏标签 -->
+  <div class="card">
+    <h2 class="sect">统计栏标签</h2>
+    <div class="tip" style="margin:0 0 10px">显示在首页统计栏（已掌握/未掌握/未学过之后），可指向站内页面或外部网址。</div>
+    <table>
+      <thead><tr><th>标签文字</th><th>链接</th><th style="text-align:right">操作</th></tr></thead>
+      <tbody id="linkTb"><tr><td colspan="3" style="color:#94a3b8">暂无标签</td></tr></tbody>
+    </table>
+    <div class="row" style="margin-top:12px">
+      <div class="grow"><label class="lbl">标签文字</label><input id="lt" placeholder="如：在线词典" maxlength="20"></div>
+      <div class="grow" style="flex:2"><label class="lbl">链接地址</label><input id="lu" placeholder="https://… 或 /logs.html"></div>
+      <button class="btn" onclick="addLink()">＋ 添加</button>
+    </div>
+    <div class="msg" id="linkMsg"></div>
+  </div>
+
+  <!-- 用户列表 -->
+  <div class="card">
+    <h2 class="sect">用户列表</h2>
+    <table>
+      <thead><tr><th>用户名</th><th>权限</th><th>创建时间</th><th style="text-align:right">操作</th></tr></thead>
+      <tbody id="tb"></tbody>
+    </table>
+  </div>
+
+  <!-- 学习进度查看 -->
+  <div class="card">
+    <div class="subhead">
+      <h2 class="sect">📊 学习进度查看</h2>
+      <button class="btn ghost" onclick="loadProgress()">↻ 刷新</button>
+      <div class="right" id="progLastUpdate"></div>
+    </div>
+    <div class="tip" style="margin:8px 0 10px">每个用户已掌握 / 未掌握 / 未学过的词数、最近活动及自测通过词数。点击行展开详细记录。「清空」会删除该用户所有学习进度和断点（不可恢复）。</div>
+    <div class="progress-wrap">
+      <table class="progress-table">
+        <thead>
+          <tr>
+            <th>用户</th>
+            <th class="hide-mob">权限</th>
+            <th>已掌握</th>
+            <th>未掌握</th>
+            <th class="hide-mob">未学</th>
+            <th>自测</th>
+            <th>最近活动</th>
+            <th style="text-align:right">操作</th>
+          </tr>
+        </thead>
+        <tbody id="progTb"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="progEmpty" style="display:none">暂无用户</div>
+  </div>
+
+  <!-- 添加用户 -->
+  <div class="card">
+    <h2 class="sect">添加用户</h2>
+    <div class="row">
+      <div class="grow"><label class="lbl">用户名</label><input id="nu" placeholder="2-20 位字母/数字/中文"></div>
+      <div class="grow"><label class="lbl">密码</label><input id="np" type="password" placeholder="至少 4 位"></div>
+      <div class="grow"><label class="lbl">权限</label>
+        <select id="nr"><option value="user">普通用户</option><option value="admin">管理员</option></select>
+      </div>
+      <button class="btn" onclick="addUser()">＋ 添加</button>
+    </div>
+    <div class="msg" id="addMsg"></div>
+  </div>
+
+  <!-- 重置指定用户密码（Electron 不支持 prompt，改用页面内弹窗） -->
+  <div id="resetCard" style="display:none">
+    <div class="modal-card">
+      <h2 class="sect" id="resetTitle">重置密码</h2>
+      <div class="row">
+        <div class="grow"><label class="lbl">新密码</label><input id="resetPwd" type="password" placeholder="至少 4 位"></div>
+        <button class="btn" onclick="doResetPass()">保存</button>
+        <button class="btn ghost" onclick="cancelReset()">取消</button>
+      </div>
+      <div class="msg" id="resetMsg"></div>
+    </div>
+  </div>
+
+  <!-- 修改自己的密码 -->
+  <div class="card">
+    <h2 class="sect">修改我的密码</h2>
+    <div class="row">
+      <div class="grow"><label class="lbl">原密码</label><input id="op" type="password"></div>
+      <div class="grow"><label class="lbl">新密码</label><input id="nwp" type="password" placeholder="至少 4 位"></div>
+      <button class="btn" onclick="changeMyPass()">保存</button>
+    </div>
+    <div class="msg" id="passMsg"></div>
+  </div>
+</div>
+
+<div id="gate">正在验证管理员身份…</div>
+
+<script>
+let me = null;
+
+function esc(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+async function post(url, body) {
+  const r = await fetch(url, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  return { ok: r.ok, status: r.status, data: await r.json().catch(() => ({})) };
+}
+
+function showMsg(id, text, isErr) {
+  const el = document.getElementById(id);
+  el.textContent = text;
+  el.className = 'msg' + (isErr ? ' err' : '');
+  setTimeout(() => { el.textContent = ''; }, 3000);
+}
+
+/* 匿名访问开关 */
+async function loadAnon() {
+  const r = await fetch('/api/whoami').then(r => r.json());
+  setAnon(r.anonymous !== false);
+}
+function setAnon(on) {
+  const track = document.getElementById('anonTrack');
+  const desc = document.getElementById('anonDesc');
+  track.classList.toggle('on', on);
+  desc.innerHTML = on
+    ? '<b>已开启</b> · 无需登录即可背单词'
+    : '<b>已关闭</b> · 访问学习页面需要登录';
+}
+document.getElementById('anonTrack').addEventListener('click', async () => {
+  const target = !document.getElementById('anonTrack').classList.contains('on');
+  try {
+    const r = await post('/api/settings', { anonymous: target });
+    if (r.ok) setAnon(target);
+    else showMsg('anonMsg', r.data.error || '操作失败', true);
+  } catch (e) {
+    showMsg('anonMsg', '网络错误：' + (e.message || '请求失败'), true);
+  }
+});
+
+/* 统计栏标签 */
+let links = [];
+
+async function loadLinks() {
+  const r = await fetch('/api/whoami').then(r => r.json());
+  links = r.links || [];
+  renderLinks();
+}
+function renderLinks() {
+  const tb = document.getElementById('linkTb');
+  if (!links.length) { tb.innerHTML = '<tr><td colspan="3" style="color:#94a3b8">暂无标签</td></tr>'; return; }
+  tb.innerHTML = links.map((l, i) => `
+    <tr>
+      <td><b>${esc(l.text)}</b></td>
+      <td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#64748b">${esc(l.url)}</td>
+      <td style="text-align:right"><button class="btn ghost danger" onclick="delLink(${i})">删除</button></td>
+    </tr>`).join('');
+}
+async function saveLinks() {
+  const r = await post('/api/settings', { links });
+  if (r.ok) { links = r.data.links || links; renderLinks(); }
+  else showMsg('linkMsg', r.data.error || '保存失败', true);
+}
+async function addLink() {
+  const text = document.getElementById('lt').value.trim();
+  const url = document.getElementById('lu').value.trim();
+  if (!text || !url) return showMsg('linkMsg', '请填写标签文字和链接地址', true);
+  if (!/^(https?:\/\/|\/)/i.test(url)) return showMsg('linkMsg', '链接需以 http(s):// 或 / 开头', true);
+  links.push({ text, url });
+  document.getElementById('lt').value = '';
+  document.getElementById('lu').value = '';
+  await saveLinks();
+  showMsg('linkMsg', '已添加，刷新首页可见');
+}
+async function delLink(i) {
+  if (!confirm('确定删除标签「' + links[i].text + '」？')) return;
+  links.splice(i, 1);
+  await saveLinks();
+}
+
+/* 用户列表 */
+function fmtTime(ts) {
+  const d = new Date(ts + 8 * 3600 * 1000);
+  const p = n => String(n).padStart(2, '0');
+  return d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate());
+}
+
+async function loadUsers() {
+  const r = await fetch('/api/users');
+  if (r.status === 401) return gate();
+  const d = await r.json();
+  document.getElementById('tb').innerHTML = d.users.map(u => `
+    <tr>
+      <td><b>${esc(u.user)}</b>${u.user === me ? ' <span style="color:#94a3b8">(我)</span>' : ''}</td>
+      <td><span class="tag ${u.role}">${u.role === 'admin' ? '管理员' : '普通用户'}</span></td>
+      <td style="color:#94a3b8">${fmtTime(u.created)}</td>
+      <td><div class="ops">
+        <button class="btn ghost" onclick="resetPass('${esc(u.user)}')">改密码</button>
+        <button class="btn ghost" onclick="toggleRole('${esc(u.user)}','${u.role === 'admin' ? 'user' : 'admin'}')">${u.role === 'admin' ? '设为普通' : '设为管理员'}</button>
+        ${u.user === me ? '' : `<button class="btn ghost danger" onclick="delUser('${esc(u.user)}')">删除</button>`}
+      </div></td>
+    </tr>`).join('');
+}
+
+async function addUser() {
+  const user = document.getElementById('nu').value.trim();
+  const pass = document.getElementById('np').value;
+  const role = document.getElementById('nr').value;
+  if (!user || !pass) return showMsg('addMsg', '请填写用户名和密码', true);
+  const r = await post('/api/users', { user, pass, role });
+  if (r.ok) {
+    document.getElementById('nu').value = '';
+    document.getElementById('np').value = '';
+    showMsg('addMsg', '已添加用户 ' + user);
+    loadUsers();
+  } else showMsg('addMsg', r.data.error || '添加失败', true);
+}
+
+/* 重置指定用户密码：Electron 不支持 prompt()，改用页面内弹窗，点击后明确可见 */
+let resetTarget = '';
+
+function resetPass(name) {
+  resetTarget = name;
+  document.getElementById('resetTitle').textContent = '为「' + name + '」设置新密码';
+  document.getElementById('resetPwd').value = '';
+  document.getElementById('resetMsg').textContent = '';
+  document.getElementById('resetCard').style.display = 'flex';
+  document.getElementById('resetPwd').focus();
+}
+
+function cancelReset() {
+  resetTarget = '';
+  document.getElementById('resetCard').style.display = 'none';
+}
+
+async function doResetPass() {
+  if (!resetTarget) return;
+  const pass = document.getElementById('resetPwd').value;
+  if (pass.length < 4) return showMsg('resetMsg', '新密码至少 4 位', true);
+  try {
+    const r = await post('/api/users', { user: resetTarget, pass });
+    showMsg('resetMsg', r.ok ? '已重置 ' + resetTarget + ' 的密码（该用户需重新登录）' : (r.data.error || '失败'), !r.ok);
+    if (r.ok) {
+      document.getElementById('resetPwd').value = '';
+      loadUsers();
+      setTimeout(cancelReset, 1800);
+    }
+  } catch (e) {
+    showMsg('resetMsg', '网络错误：' + (e.message || '请求失败'), true);
+  }
+}
+
+document.getElementById('resetPwd').addEventListener('keydown', e => {
+  if (e.key === 'Enter') doResetPass();
+});
+document.getElementById('resetCard').addEventListener('click', e => {
+  if (e.target.id === 'resetCard') cancelReset();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') cancelReset();
+});
+
+async function toggleRole(name, role) {
+  if (!confirm('将「' + name + '」' + (role === 'admin' ? '设为管理员' : '设为普通用户') + '？')) return;
+  const r = await post('/api/users', { user: name, role });
+  if (!r.ok) showMsg('addMsg', r.data.error || '操作失败', true);
+  loadUsers();
+}
+
+async function delUser(name) {
+  if (!confirm('确定删除用户「' + name + '」？该操作不可恢复。')) return;
+  const r = await fetch('/api/users?user=' + encodeURIComponent(name), { method: 'DELETE' });
+  const d = await r.json().catch(() => ({}));
+  if (r.ok) { showMsg('addMsg', '已删除 ' + name); loadUsers(); }
+  else showMsg('addMsg', d.error || '删除失败', true);
+}
+
+async function changeMyPass() {
+  const oldPass = document.getElementById('op').value;
+  const newPass = document.getElementById('nwp').value;
+  if (!oldPass || !newPass) return showMsg('passMsg', '请填写原密码和新密码', true);
+  if (newPass.length < 4) return showMsg('passMsg', '新密码至少 4 位', true);
+  try {
+    const r = await post('/api/me/pass', { oldPass, newPass });
+    if (r.ok) {
+      document.getElementById('op').value = '';
+      document.getElementById('nwp').value = '';
+      showMsg('passMsg', '密码已修改，请用新密码重新登录', false);
+      setTimeout(() => { location.href = '/login.html?next=/admin.html'; }, 1200);
+    } else showMsg('passMsg', r.data.error || '修改失败', true);
+  } catch (e) {
+    showMsg('passMsg', '网络错误：' + (e.message || '请求失败'), true);
+  }
+}
+
+/* ================= 学习进度查看 ================= */
+let progTotal = 0;
+
+async function loadProgress() {
+  const r = await fetch('/api/admin/progress');
+  if (r.status === 401) return gate();
+  const d = await r.json();
+  progTotal = d.total || 0;
+  document.getElementById('progLastUpdate').textContent = '更新于 ' + new Date().toLocaleTimeString() + ' · 总词数 ' + progTotal;
+  const tb = document.getElementById('progTb');
+  document.getElementById('progEmpty').style.display = d.users.length ? 'none' : 'block';
+  tb.innerHTML = d.users.map(u => {
+    const pct = progTotal > 0 ? Math.min(100, Math.round(u.known / progTotal * 100)) : 0;
+    /* 桌面端显示「相对时间 · 完整时间」, 手机端只显示相对时间(详细时间放 title tooltip) */
+    const lastRel = u.lastTs ? timeAgo(u.lastTs) : '从未活动';
+    const lastFull = u.lastTs ? fmtTime(u.lastTs) : '';
+    const lastTimeHtml = u.lastTs
+      ? `<span title="${esc(lastFull)}">${esc(lastRel)}</span>`
+      : '从未活动';
+    return `
+      <tr class="main" data-user="${esc(u.user)}">
+        <td><b>${esc(u.user)}</b>${u.user === me ? ' <span style="color:#94a3b8">(我)</span>' : ''}</td>
+        <td class="hide-mob"><span class="tag ${u.role}">${u.role === 'admin' ? '管理员' : '普通'}</span></td>
+        <td><span class="num known">${u.known}</span> <span class="hide-mob" style="color:#94a3b8;font-size:11px">(${pct}%)</span></td>
+        <td><span class="num unknown">${u.unknown}</span></td>
+        <td class="hide-mob"><span class="num muted">${u.new}</span></td>
+        <td><span class="num pass">${u.passCount}</span></td>
+        <td style="color:#64748b;font-size:11px">${lastTimeHtml}</td>
+        <td><div class="ops">
+          <button class="btn ghost" data-act="toggle">查看</button>
+          ${u.user === me ? '' : `<button class="btn ghost danger" data-act="reset">清空</button>`}
+        </div></td>
+      </tr>
+      <tr class="detail-row" data-detail-for="${esc(u.user)}">
+        <td colspan="8" class="detail-cell"><div class="empty">点击「查看」加载详细记录…</div></td>
+      </tr>`;
+  }).join('');
+}
+
+async function toggleDetail(row) {
+  const user = row.getAttribute('data-user');
+  if (!user) return;
+  const detail = document.querySelector('tr.detail-row[data-detail-for="' + user + '"]');
+  const btn = row.querySelector('button[data-act="toggle"]');
+  if (!detail) return;
+  if (detail.classList.contains('open')) {
+    detail.classList.remove('open');
+    if (btn) btn.textContent = '查看';
+    return;
+  }
+  /* 关闭其他展开的行, 保持界面简洁 */
+  document.querySelectorAll('tr.detail-row.open').forEach(r => r.classList.remove('open'));
+  document.querySelectorAll('button[data-act="toggle"]').forEach(b => b.textContent = '查看');
+  detail.classList.add('open');
+  if (btn) btn.textContent = '收起';
+  detail.querySelector('td.detail-cell').innerHTML = '<div class="empty">加载中…</div>';
+  const r = await fetch('/api/admin/user-progress?user=' + encodeURIComponent(user));
+  if (r.status === 401) {
+    detail.querySelector('td.detail-cell').innerHTML = '<div class="empty">登录已失效，请重新登录</div>';
+    return gate();
+  }
+  const d = await r.json();
+  renderDetail(detail, d);
+}
+
+function renderDetail(row, d) {
+  const marks = d.marks || [];
+  const passes = d.passes || [];
+  const markHtml = marks.length
+    ? '<div class="mark-list">' + marks.slice(0, 50).map(m => {
+        const kBadge = m.k
+          ? '<span class="tag k-true">✓ 掌握</span>'
+          : '<span class="tag k-false">✗ 未掌握</span>';
+        const cBadge = m.c > 1 ? ' <span style="color:#94a3b8;font-size:11px">×' + m.c + '</span>' : '';
+        const tt = m.t ? ' title="' + esc(fmtTime(m.t)) + '"' : '';
+        return `<div class="mark-item"${tt}>${kBadge}<span class="w">${esc(m.w)}</span><span class="m">${esc(m.m || '–')}</span><span class="t">${m.t ? esc(timeAgo(m.t)) : '–'}</span>${cBadge}</div>`;
+      }).join('') + (marks.length > 50 ? '<div class="empty" style="padding:8px">仅显示最近 50 条, 共 ' + marks.length + ' 条</div>' : '') + '</div>'
+    : '<div class="empty">尚无标记记录</div>';
+  const passHtml = passes.length
+    ? '<div class="pass-list">' + passes.slice(0, 50).map(p =>
+        `<div class="pass-item"><span class="w">${esc(p.w)}</span><span class="m">${esc(p.m || '–')}</span><span class="t">通过 <b style="color:#248A3D">${p.n}</b> 次</span></div>`
+      ).join('') + (passes.length > 50 ? '<div class="empty" style="padding:8px">仅显示前 50 个, 共 ' + passes.length + ' 个</div>' : '') + '</div>'
+    : '<div class="empty">尚无自测通过记录</div>';
+  const posHtml = d.pos && d.pos.w
+    ? '上次停在 <b>' + esc(d.pos.w) + '</b>(' + (d.pos.done ? '已标记' : '仅翻卡/跳过') + ')'
+    : '无';
+  row.querySelector('td.detail-cell').innerHTML = `
+    <div class="detail-grid">
+      <div>
+        <div class="col-title">标记记录 (按时间倒序, 共 ${marks.length} 条)</div>
+        ${markHtml}
+      </div>
+      <div>
+        <div class="col-title">自测通过 (按次数倒序, 共 ${passes.length} 个)</div>
+        ${passHtml}
+      </div>
+    </div>
+    <div class="detail-foot">断点: ${posHtml}</div>`;
+}
+
+/* 行的所有点击统一由文档委托处理: 按钮执行专门动作, 行体空白处触发展开
+ * 避免行内 onclick + 文档 addEventListener 同时触发造成"开+关"抵消 */
+document.addEventListener('click', (e) => {
+  const tr = e.target.closest('tr.main');
+  if (!tr) return;
+  const user = tr.getAttribute('data-user');
+  const btn = e.target.closest('button[data-act]');
+  if (btn) {
+    if (btn.getAttribute('data-act') === 'reset') resetUser(user);
+    else if (btn.getAttribute('data-act') === 'toggle') toggleDetail(tr);
+  } else {
+    toggleDetail(tr);
+  }
+});
+
+async function resetUser(name) {
+  if (!confirm('确定清空用户「' + name + '」的所有学习进度和断点?\n此操作不可恢复!')) return;
+  const r = await fetch('/api/admin/progress?user=' + encodeURIComponent(name), { method: 'DELETE' });
+  const d = await r.json().catch(() => ({}));
+  if (r.ok) {
+    showMsg('addMsg', '已清空 ' + name + ' 的进度');
+    loadProgress();
+  } else showMsg('addMsg', d.error || '清空失败', true);
+}
+
+function timeAgo(ts) {
+  if (!ts) return '–';
+  const diff = Date.now() - ts;
+  if (diff < 60000) return '刚刚';
+  if (diff < 3600000) return Math.floor(diff / 60000) + ' 分钟前';
+  if (diff < 86400000) return Math.floor(diff / 3600000) + ' 小时前';
+  if (diff < 30 * 86400000) return Math.floor(diff / 86400000) + ' 天前';
+  return fmtTime(ts);
+}
+
+function gate() {
+  document.getElementById('main').style.display = 'none';
+  const g = document.getElementById('gate');
+  g.style.display = 'block';
+  g.innerHTML = '需要管理员权限，请先<a href="/login.html?next=/admin.html" style="color:var(--primary)">登录管理员账号</a>';
+}
+
+/* 兜底: 网络闪断导致 fetch 抛出时, 不再表现为点了没反应 */
+window.addEventListener('unhandledrejection', e => {
+  const text = '网络错误：' + ((e.reason && e.reason.message) || e.reason || '请求失败');
+  ['anonMsg', 'linkMsg', 'addMsg', 'passMsg', 'resetMsg'].forEach(id => {
+    if (document.getElementById(id)) showMsg(id, text, true);
+  });
+});
+
+(async () => {
+  try {
+    const w = await fetch('/api/whoami').then(r => r.json());
+    if (!w.logged || w.role !== 'admin') return gate();
+    me = w.user;
+    document.getElementById('main').style.display = 'block';
+    await loadAnon();
+    await loadLinks();
+    await loadUsers();
+    await loadProgress();
+  } catch (e) {
+    gate();
+  }
+})();
+</script>
+</body>
+</html>

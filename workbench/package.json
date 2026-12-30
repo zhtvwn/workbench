@@ -1,0 +1,15 @@
+{
+  "name": "workbench",
+  "version": "2.1.0",
+  "private": true,
+  "description": "个人网站统一工作台：外链导航页 + 轻量管理后台（零依赖，仅 vendor 内联 bcryptjs 校验旧系统密码）",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "hash": "node server.js hash",
+    "test": "node --test test/smoke.test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

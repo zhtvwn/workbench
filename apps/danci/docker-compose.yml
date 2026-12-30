@@ -1,0 +1,11 @@
+services:
+  danci:
+    build: .
+    container_name: danci
+    network_mode: host
+    volumes:
+      - ./data:/app/data
+    environment:
+      - DB_DIR=/app/data
+      - PORT=9090
+    restart: unless-stopped

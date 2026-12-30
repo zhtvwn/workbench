@@ -1,0 +1,138 @@
+[
+  {
+    "username": "admin",
+    "sites": [
+      "quote-system",
+      "ssh",
+      "txl",
+      "zuoye",
+      "vocab"
+    ],
+    "siteRoles": {
+      "quote-system": "admin",
+      "ssh": "admin",
+      "txl": "admin",
+      "zuoye": "admin",
+      "vocab": "admin"
+    },
+    "legacy": [
+      {
+        "system": "quote-system",
+        "algo": "bcrypt",
+        "hash": "$2b$12$gX.YwZWqHZy42pxjmwiNTOArOdNqAgY4O4v7/rntvCnqkbFAX7Brq"
+      },
+      {
+        "system": "ssh",
+        "algo": "werkzeug-scrypt",
+        "hash": "scrypt:32768:8:1$iBIAW0uJGtIW9yXp$de56bf0c05c306af3a96aeffc301a8b95b7237ffc3dd0d08525d16c1717ceb9cfdf1edcc76703f97dc5ded6033f37836c66ed44031cc52d85a1cefe98317173b"
+      },
+      {
+        "system": "txl",
+        "algo": "pbkdf2-sha256",
+        "hash": "0e74179a52c662f87555e01a497739fd89615a2dd52c7ab72fd514fc2965de70",
+        "salt": "a0ea61022989bc954f01584f2420be76",
+        "iterations": 200000
+      },
+      {
+        "system": "zuoye",
+        "algo": "werkzeug-scrypt",
+        "hash": "scrypt:32768:8:1$UQlo1GI5iqycU8Gm$5b077bd3b3963ada9566fb4889272c9c0fb7d605e2debdf7cb7a01a4d1e69f89c19d5edae65a3a1aa97666e4eabc910a71cf912a1e60f41c4b30cf9a03254119"
+      },
+      {
+        "system": "vocab",
+        "algo": "scrypt-32",
+        "hash": "4abbcb57ff321023f19a561fa6d71f096c4bc59d890f986d7c55b8c1953688fc",
+        "salt": "7002af5cfd463eaa"
+      }
+    ]
+  },
+  {
+    "username": "123",
+    "sites": [
+      "quote-system"
+    ],
+    "siteRoles": {},
+    "legacy": [
+      {
+        "system": "quote-system",
+        "algo": "bcrypt",
+        "hash": "$2b$12$/4w1sQLL1NNHhNOzYIrnXuPYQUwwtUjHIOTr2qEfBOL.D3ZdsND5m"
+      }
+    ]
+  },
+  {
+    "username": "111",
+    "sites": [
+      "quote-system"
+    ],
+    "siteRoles": {
+      "quote-system": "admin"
+    },
+    "legacy": [
+      {
+        "system": "quote-system",
+        "algo": "bcrypt",
+        "hash": "$2b$12$i7gWyTVDLKPDY4QCmnZGwOIxFUMN5gT./ZWtWxdavF9rMFBZshAju"
+      }
+    ]
+  },
+  {
+    "username": "testuser456",
+    "sites": [
+      "quote-system"
+    ],
+    "siteRoles": {},
+    "legacy": [
+      {
+        "system": "quote-system",
+        "algo": "bcrypt",
+        "hash": "$2b$12$Wu8nKy0iqoFBZTCF2goTaes2y..jTZMrM9/2KKLKZUATh86WfaEqG"
+      }
+    ]
+  },
+  {
+    "username": "testuser",
+    "sites": [
+      "quote-system"
+    ],
+    "siteRoles": {},
+    "legacy": [
+      {
+        "system": "quote-system",
+        "algo": "bcrypt",
+        "hash": "$2b$12$RmyVrEbEK6LHOUGEcXkMqOpw6bMNNeFP4saF0frEM357mesS1CcRi"
+      }
+    ]
+  },
+  {
+    "username": "user",
+    "sites": [
+      "txl"
+    ],
+    "siteRoles": {},
+    "legacy": [
+      {
+        "system": "txl",
+        "algo": "pbkdf2-sha256",
+        "hash": "12de4f834275c51ca776b8af7d6c78fe4df95e993f32f2984cc000af73bc9870",
+        "salt": "894ca8c709f7ab9e7fdeb08f4777d64b",
+        "iterations": 200000
+      }
+    ]
+  },
+  {
+    "username": "wcf",
+    "sites": [
+      "vocab"
+    ],
+    "siteRoles": {},
+    "legacy": [
+      {
+        "system": "vocab",
+        "algo": "scrypt-32",
+        "hash": "31adaee1c258316cc2eb25978b37d74f6c7d4d36f21658468b56fbc0bf5d96cc",
+        "salt": "c4bec6201c369599"
+      }
+    ]
+  }
+]

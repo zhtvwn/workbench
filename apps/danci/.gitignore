@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*.pyo
+data/
+danci.tar.gz
+danci.tar
+*.db
+.env
+.vscode/
+.idea/
+*.log

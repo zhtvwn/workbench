@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据导入导出 - 报价单管理系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50">
+    <!-- 导航栏 -->
+    <nav class="bg-white shadow-sm border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <div class="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center mr-3">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                    </div>
+                    <span class="text-lg font-semibold text-gray-800">报价单管理系统</span>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="{{ url_for('dashboard') }}" class="text-sm text-gray-600 hover:text-gray-900">控制台</a>
+                    <span class="text-sm text-gray-600">{{ current_user.username }}</span>
+                    <a href="{{ url_for('logout') }}" class="text-sm text-red-600 hover:text-red-700">退出</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="flex">
+        <!-- 侧边栏 -->
+        <aside class="w-64 bg-white border-r border-gray-200 min-h-screen">
+            <nav class="p-4 space-y-1">
+                <a href="{{ url_for('dashboard') }}" class="flex items-center px-4 py-3 text-gray-600 hover:bg-gray-50 rounded-lg transition">
+                    <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
+                    </svg>
+                    控制台
+                </a>
+                <a href="{{ url_for('quote_list') }}" class="flex items-center px-4 py-3 text-gray-600 hover:bg-gray-50 rounded-lg transition">
+                    <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                    报价单管理
+                </a>
+                <a href="{{ url_for('data_management') }}" class="flex items-center px-4 py-3 text-gray-700 bg-gray-100 rounded-lg">
+                    <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"></path>
+                    </svg>
+                    数据导入导出
+                </a>
+                <a href="{{ url_for('template_list') }}" class="flex items-center px-4 py-3 text-gray-600 hover:bg-gray-50 rounded-lg transition">
+                    <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"></path>
+                    </svg>
+                    模板管理
+                </a>
+                {% if current_user.role == 'admin' %}
+                <a href="{{ url_for('user_list') }}" class="flex items-center px-4 py-3 text-gray-600 hover:bg-gray-50 rounded-lg transition">
+                    <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                    </svg>
+                    用户管理
+                </a>
+                {% endif %}
+                <a href="{{ url_for('change_password') }}" class="flex items-center px-4 py-3 text-gray-600 hover:bg-gray-50 rounded-lg transition">
+                    <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path>
+                    </svg>
+                    修改密码
+                </a>
+            </nav>
+        </aside>
+
+        <!-- 主内容 -->
+        <main class="flex-1 p-8">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="mb-4 p-4 rounded-lg {% if category == 'error' %}bg-red-50 text-red-700 border border-red-200{% elif category == 'warning' %}bg-yellow-50 text-yellow-700 border border-yellow-200{% else %}bg-green-50 text-green-700 border border-green-200{% endif %}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <div class="mb-8">
+                <h1 class="text-2xl font-bold text-gray-800">数据导入导出</h1>
+                <p class="text-gray-500">管理报价单和模板的导入导出</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <!-- 报价单导出 -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mr-4">
+                            <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h2 class="text-lg font-semibold text-gray-800">导出报价单</h2>
+                            <p class="text-sm text-gray-500">导出为Excel格式</p>
+                        </div>
+                    </div>
+                    <p class="text-gray-600 text-sm mb-4">
+                        导出的Excel包含两个工作表：报价单主表和报价明细表。
+                        {% if current_user.role != 'admin' %}仅导出您创建的报价单。{% endif %}
+                    </p>
+                    <a href="{{ url_for('export_quotes') }}" class="inline-flex items-center px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition cursor-pointer">
+                        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                        </svg>
+                        导出报价单
+                    </a>
+                </div>
+
+                <!-- 报价单导入 -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mr-4">
+                            <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h2 class="text-lg font-semibold text-gray-800">导入报价单</h2>
+                            <p class="text-sm text-gray-500">从Excel文件导入</p>
+                        </div>
+                    </div>
+                    <form action="{{ url_for('import_quotes') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">选择模板（可选）</label>
+                            <select name="template_name" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                                <option value="">-- 不指定模板 --</option>
+                                {% for t in templates %}
+                                <option value="{{ t.name }}">{{ t.name }}{% if current_user.default_template_id == t.id %}（默认）{% endif %}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">选择Excel文件</label>
+                            <input type="file" name="file" accept=".xlsx,.xls" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                        </div>
+                        <p class="text-xs text-gray-500">主表表头: 报价单号、客户名称等。明细表(第二个Sheet)表头: 报价单号、序号、类别、产品名称、产品描述、规格型号、产品参数、单位、数量、单价、金额</p>
+                        <button type="submit" class="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition cursor-pointer">
+                            导入报价单
+                        </button>
+                    </form>
+                </div>
+
+                {% if current_user.role == 'admin' %}
+                <!-- 模板导出 -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mr-4">
+                            <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h2 class="text-lg font-semibold text-gray-800">导出模板</h2>
+                            <p class="text-sm text-gray-500">导出所有模板为Excel</p>
+                        </div>
+                    </div>
+                    <p class="text-gray-600 text-sm mb-4">
+                        导出的Excel包含模板名称、公司信息、银行账户等完整数据。
+                    </p>
+                    <a href="{{ url_for('export_templates') }}" class="inline-flex items-center px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition cursor-pointer">
+                        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                        </svg>
+                        导出模板
+                    </a>
+                </div>
+
+                <!-- 模板导入 -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center mr-4">
+                            <svg class="w-6 h-6 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h2 class="text-lg font-semibold text-gray-800">导入模板</h2>
+                            <p class="text-sm text-gray-500">从Excel文件导入模板</p>
+                        </div>
+                    </div>
+                    <form action="{{ url_for('import_templates') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">选择Excel文件</label>
+                            <input type="file" name="file" accept=".xlsx,.xls" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                        </div>
+                        <p class="text-xs text-gray-500">Excel表头需包含: 模板名称、公司名称、公司地址、联系电话、邮箱、开户行、银行账号、默认报价人等</p>
+                        <button type="submit" class="w-full px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition cursor-pointer">
+                            导入模板
+                        </button>
+                    </form>
+                </div>
+
+                <!-- 用户导出 -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="w-12 h-12 bg-teal-100 rounded-lg flex items-center justify-center mr-4">
+                            <svg class="w-6 h-6 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h2 class="text-lg font-semibold text-gray-800">导出用户</h2>
+                            <p class="text-sm text-gray-500">导出所有用户为Excel</p>
+                        </div>
+                    </div>
+                    <p class="text-gray-600 text-sm mb-4">
+                        导出的Excel包含用户名、角色、创建日期等信息。
+                        <span class="text-amber-600 font-medium">注意：密码不会导出，导入用户后需重置密码。</span>
+                    </p>
+                    <a href="{{ url_for('export_users') }}" class="inline-flex items-center px-4 py-2 bg-teal-600 text-white rounded-lg hover:bg-teal-700 transition cursor-pointer">
+                        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                        </svg>
+                        导出用户
+                    </a>
+                </div>
+
+                <!-- 用户导入 -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="w-12 h-12 bg-cyan-100 rounded-lg flex items-center justify-center mr-4">
+                            <svg class="w-6 h-6 text-cyan-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h2 class="text-lg font-semibold text-gray-800">导入用户</h2>
+                            <p class="text-sm text-gray-500">从Excel文件导入用户</p>
+                        </div>
+                    </div>
+                    <form action="{{ url_for('import_users') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">默认密码</label>
+                            <input type="text" name="default_password" value="123456" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                            <p class="text-xs text-gray-500 mt-1">导入用户的默认密码，建议导入后修改</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">选择Excel文件</label>
+                            <input type="file" name="file" accept=".xlsx,.xls" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                        </div>
+                        <p class="text-xs text-gray-500">Excel表头需包含: 用户名、角色（管理员/普通用户）</p>
+                        <button type="submit" class="w-full px-4 py-2 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700 transition cursor-pointer">
+                            导入用户
+                        </button>
+                    </form>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- 下载模板 -->
+            <div class="mt-8 bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+                <h2 class="text-lg font-semibold text-gray-800 mb-4">导入模板下载</h2>
+                <p class="text-gray-600 text-sm mb-4">点击下方链接下载导入模板文件，根据模板格式整理您的数据：</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="border border-gray-200 rounded-lg p-4">
+                        <h3 class="font-medium text-gray-800 mb-2">报价单导入模板</h3>
+                        <p class="text-xs text-gray-500 mb-3">包含列：报价单号、客户名称、客户公司、联系电话、邮箱、报价人、报价人电话、报价人邮箱、税率(%)、是否含税、状态、备注、有效期(天)</p>
+                        <a href="data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,{{ quote_template_base64 }}" download="报价单导入模板.xlsx" class="text-indigo-600 hover:text-indigo-700 text-sm">
+                            下载报价单导入模板
+                        </a>
+                    </div>
+                    <div class="border border-gray-200 rounded-lg p-4">
+                        <h3 class="font-medium text-gray-800 mb-2">模板导入模板</h3>
+                        <p class="text-xs text-gray-500 mb-3">包含列：模板名称、公司名称、公司地址、联系电话、邮箱、开户行、银行账号、默认报价人</p>
+                        <a href="data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,{{ template_import_base64 }}" download="模板导入模板.xlsx" class="text-indigo-600 hover:text-indigo-700 text-sm">
+                            下载模板导入模板
+                        </a>
+                    </div>
+                    {% if current_user.role == 'admin' %}
+                    <div class="border border-gray-200 rounded-lg p-4">
+                        <h3 class="font-medium text-gray-800 mb-2">用户导入模板</h3>
+                        <p class="text-xs text-gray-500 mb-3">包含列：用户名、角色（管理员/普通用户）</p>
+                        <a href="data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,{{ user_import_base64 }}" download="用户导入模板.xlsx" class="text-indigo-600 hover:text-indigo-700 text-sm">
+                            下载用户导入模板
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- 全系统备份恢复 -->
+            <div class="mt-8">
+                <h2 class="text-xl font-bold text-gray-800 mb-4">全量系统备份</h2>
+                <p class="text-gray-500 text-sm mb-6">一键导出/导入整个系统的所有数据，包括用户、模板、报价单、登录日志等。适用于系统迁移和灾难恢复。</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <!-- 完整备份导出 -->
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 {% if current_user.role != 'admin' %}opacity-60{% endif %}">
+                        <div class="flex items-center mb-4">
+                            <div class="w-12 h-12 bg-emerald-100 rounded-lg flex items-center justify-center mr-4">
+                                <svg class="w-6 h-6 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <h2 class="text-lg font-semibold text-gray-800">完整备份导出</h2>
+                                <p class="text-sm text-gray-500">导出全量JSON备份文件</p>
+                            </div>
+                        </div>
+                        <div class="bg-gray-50 rounded-lg p-3 mb-4 text-sm text-gray-600 space-y-1">
+                            <p>📦 <span class="font-medium">包含数据：</span>用户（含密码哈希）、模板、报价单及明细、登录日志</p>
+                            <p>📄 <span class="font-medium">文件格式：</span>JSON（可读文本格式）</p>
+                            <p>🔒 <span class="font-medium">权限：</span>仅管理员可操作</p>
+                        </div>
+                        {% if current_user.role == 'admin' %}
+                        <a href="{{ url_for('export_full_backup') }}" class="inline-flex items-center px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition cursor-pointer">
+                            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                            </svg>
+                            导出完整备份
+                        </a>
+                        {% else %}
+                        <p class="text-sm text-red-500">仅管理员可操作</p>
+                        {% endif %}
+                    </div>
+
+                    <!-- 完整备份恢复 -->
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 {% if current_user.role != 'admin' %}opacity-60{% endif %}">
+                        <div class="flex items-center mb-4">
+                            <div class="w-12 h-12 bg-rose-100 rounded-lg flex items-center justify-center mr-4">
+                                <svg class="w-6 h-6 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <h2 class="text-lg font-semibold text-gray-800">从备份恢复</h2>
+                                <p class="text-sm text-gray-500">从JSON备份文件恢复全量数据</p>
+                            </div>
+                        </div>
+                        {% if current_user.role == 'admin' %}
+                        <form action="{{ url_for('import_full_backup') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">选择备份文件</label>
+                                <input type="file" name="file" accept=".json" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                            </div>
+                            <div class="bg-red-50 border border-red-200 rounded-lg p-3">
+                                <p class="text-sm text-red-700 font-medium mb-1">⚠️ 警告：此操作将覆盖所有现有数据</p>
+                                <p class="text-xs text-red-600">恢复操作会清空当前系统中的所有数据，并使用备份文件中的数据替换。请确保已做好当前数据备份。</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">输入 "RESTORE" 确认操作</label>
+                                <input type="text" name="confirm" placeholder="请输入 RESTORE" required class="w-full px-3 py-2 border border-red-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500">
+                            </div>
+                            <button type="submit" class="w-full px-4 py-2 bg-rose-600 text-white rounded-lg hover:bg-rose-700 transition cursor-pointer font-medium">
+                                确认恢复
+                            </button>
+                        </form>
+                        {% else %}
+                        <p class="text-sm text-red-500">仅管理员可操作</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- 全系统备份恢复说明 -->
+            <div class="mt-8 bg-gradient-to-r from-indigo-50 to-purple-50 rounded-xl shadow-sm border border-indigo-100 p-6">
+                <h2 class="text-lg font-semibold text-gray-800 mb-3">备份恢复指南</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm text-gray-600">
+                    <div class="bg-white rounded-lg p-4 border border-indigo-100">
+                        <h3 class="font-medium text-indigo-700 mb-2">完整备份（推荐）</h3>
+                        <ol class="list-decimal list-inside space-y-1">
+                            <li>点击"导出完整备份"</li>
+                            <li>获得一个JSON文件</li>
+                            <li>保存到安全位置</li>
+                        </ol>
+                    </div>
+                    <div class="bg-white rounded-lg p-4 border border-indigo-100">
+                        <h3 class="font-medium text-indigo-700 mb-2">分批备份</h3>
+                        <ol class="list-decimal list-inside space-y-1">
+                            <li>导出用户 → 导出模板 → 导出报价单</li>
+                            <li>各数据独立Excel文件</li>
+                            <li>适合部分数据迁移</li>
+                        </ol>
+                    </div>
+                    <div class="bg-white rounded-lg p-4 border border-indigo-100">
+                        <h3 class="font-medium text-amber-700 mb-2">注意事项</h3>
+                        <ul class="list-disc list-inside space-y-1">
+                            <li>完整备份包含密码哈希，可直接恢复</li>
+                            <li>恢复操作将覆盖现有数据</li>
+                            <li>建议定期导出备份确保数据安全</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

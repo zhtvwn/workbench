@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>管理后台 · 工作台</title>
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<header class="shell toolbar">
+  <a class="tb-lead" href="/" aria-label="返回工作台首页">
+    <span class="tb-app" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1.5"/><rect width="7" height="7" x="14" y="3" rx="1.5"/><rect width="7" height="7" x="14" y="14" rx="1.5"/><rect width="7" height="7" x="3" y="14" rx="1.5"/></svg>
+    </span>
+    <span class="tb-name">工作台</span>
+  </a>
+  <a class="tb-link" href="/">查看工作台<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>
+</header>
+<main class="shell">
+  <section id="loginView" class="login-wrap" hidden aria-labelledby="loginTitle">
+    <div class="login-card">
+      <span class="login-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      </span>
+      <h1 id="loginTitle">管理后台</h1>
+      <p class="login-sub" id="loginSub">输入用户名和密码，管理用户与首页展示的站点。</p>
+      <p class="notice" id="setupHint" hidden>后台还没有启用：请在服务器的 <code>.env</code> 里设置 <code>ADMIN_PASSWORD_HASH</code>（或 <code>ADMIN_PASSWORD</code>），重启容器后再试。</p>
+      <form id="loginForm" novalidate>
+        <div class="field">
+          <label class="field-label" for="loginUser">用户名</label>
+          <input id="loginUser" name="username" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="用户名" required>
+        </div>
+        <div class="field">
+          <label class="field-label" for="loginPwd">密码</label>
+          <div class="pwd-wrap">
+            <input id="loginPwd" name="password" type="password" autocomplete="current-password" placeholder="输入密码" required>
+            <button type="button" class="pwd-toggle" id="pwdToggle" aria-label="显示密码" aria-pressed="false"></button>
+          </div>
+        </div>
+        <p class="form-error" id="loginError" role="alert" hidden></p>
+        <button class="btn btn-primary btn-block" id="loginBtn" type="submit">登录</button>
+      </form>
+    </div>
+  </section>
+  <section id="appView" hidden aria-labelledby="appTitle">
+    <header class="page-head">
+      <div>
+        <h1 id="appTitle">站点管理</h1>
+        <p class="lede">保存后工作台首页立即生效，不用重新部署。</p>
+      </div>
+      <div class="page-actions">
+        <button type="button" class="btn btn-secondary" id="usersBtn">用户管理</button>
+        <button type="button" class="btn btn-secondary" id="settingsBtn">设置</button>
+        <button type="button" class="btn btn-secondary" id="importBtn">导入备份</button>
+        <button type="button" class="btn btn-secondary" id="exportBtn">导出备份</button>
+        <button type="button" class="btn btn-primary" id="addBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg><span>新增站点</span></button>
+      </div>
+    </header>
+    <div id="lists"><p class="loading">正在载入站点…</p></div>
+    <div class="admin-foot">
+      <button type="button" class="btn btn-secondary" id="trashBtn">回收站</button>
+      <button type="button" class="btn btn-secondary" id="logoutBtn">退出登录</button>
+    </div>
+  </section>
+</main>
+
+<input type="file" id="importFile" accept="application/json,.json" hidden>
+
+<div class="scrim" id="scrim" hidden></div>
+
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+  <form id="siteForm" novalidate>
+    <div class="sheet-head">
+      <h2 id="sheetTitle">新增站点</h2>
+      <button type="button" class="icon-btn" id="sheetClose" aria-label="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="field">
+        <label class="field-label" for="fName">名称</label>
+        <input id="fName" type="text" maxlength="40" placeholder="例如：报价系统" autocomplete="off" required>
+      </div>
+      <div class="field">
+        <label class="field-label" for="fKey">关联系统（可选）</label>
+        <select id="fKey" class="select">
+          <option value="">不关联（普通外链，登录后按地址打开）</option>
+        </select>
+        <p class="field-hint">关联统一网关里的系统后：自动免密登录，门户用「当前主机 + 系统端口」内嵌打开，地址可留空。</p>
+      </div>
+      <div class="field">
+        <label class="field-label" for="fUrl">地址</label>
+        <input id="fUrl" type="url" inputmode="url" placeholder="https://example.com 或 http://192.168.1.20:8080" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <p class="field-hint">不写协议时自动补全：公网域名补 https，局域网 IP 补 http；关联系统时可留空。</p>
+      </div>
+      <div class="field">
+        <label class="field-label" for="fDesc">说明（可选）</label>
+        <input id="fDesc" type="text" maxlength="80" placeholder="一句话说明这个站点的用途" autocomplete="off">
+      </div>
+      <div class="field">
+        <span class="field-label" id="groupLabel">分区</span>
+        <div class="segmented" role="group" aria-labelledby="groupLabel" id="fGroup"></div>
+      </div>
+      <div class="field">
+        <span class="field-label" id="iconLabel">图标</span>
+        <div class="icon-picker" role="group" aria-labelledby="iconLabel" id="fIcon"></div>
+        <p class="field-hint">卡片配色会跟随图标变化。</p>
+      </div>
+      <p class="form-error" id="formError" role="alert" hidden></p>
+    </div>
+    <div class="sheet-foot">
+      <div class="foot-left">
+        <button type="button" class="btn btn-secondary" id="moveUpBtn" hidden>上移</button>
+        <button type="button" class="btn btn-secondary" id="moveDownBtn" hidden>下移</button>
+        <button type="button" class="btn btn-danger" id="deleteBtn" hidden>删除</button>
+      </div>
+      <div class="foot-right">
+        <button type="button" class="btn btn-quiet" id="cancelBtn">取消</button>
+        <button type="submit" class="btn btn-primary" id="saveBtn">保存</button>
+      </div>
+    </div>
+  </form>
+</section>
+
+<section class="sheet" id="settingsSheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
+  <form id="settingsForm" novalidate>
+    <div class="sheet-head">
+      <h2 id="settingsTitle">工作台设置</h2>
+      <button type="button" class="icon-btn" data-close-sheet aria-label="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="field">
+        <label class="field-label" for="sTitle">工作台标题</label>
+        <input id="sTitle" type="text" maxlength="20" placeholder="例如：我的工作台" autocomplete="off" required>
+      </div>
+      <div class="field">
+        <label class="field-label" for="sSub">副标题（可选）</label>
+        <input id="sSub" type="text" maxlength="40" placeholder="一句话介绍这个工作台" autocomplete="off">
+      </div>
+      <div class="field">
+        <span class="field-label" id="groupsLabel">分区</span>
+        <p class="field-hint">顺序即首页显示顺序；开启「仅登录可见」后，首页会用锁定卡片代替其中的站点。</p>
+        <div class="groups-editor" id="groupsEditor"></div>
+        <button type="button" class="btn btn-secondary btn-add-group" id="addGroupBtn">+ 新增分区</button>
+      </div>
+      <p class="form-error" id="settingsError" role="alert" hidden></p>
+    </div>
+    <div class="sheet-foot">
+      <div class="foot-left"></div>
+      <div class="foot-right">
+        <button type="button" class="btn btn-quiet" id="settingsCancel">取消</button>
+        <button type="submit" class="btn btn-primary" id="settingsSave">保存设置</button>
+      </div>
+    </div>
+  </form>
+</section>
+
+<section class="sheet" id="usersSheet" role="dialog" aria-modal="true" aria-labelledby="usersTitle" hidden>
+  <div class="sheet-head">
+    <h2 id="usersTitle">用户管理</h2>
+    <button type="button" class="icon-btn" data-close-sheet aria-label="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+  </div>
+  <div class="sheet-body">
+    <p class="trash-hint">所有人共用这套账号登录工作台；进入已授权的系统时自动识别身份，无需在子站再输密码。在这里新增/修改用户（含改密、角色、禁用）会写回对应系统；在各系统新增或修改用户后，点「同步各系统用户」汇入这里，同名账号自动合并；若各系统原密码不同，会提示重设统一密码。</p>
+    <p class="trash-hint" id="syncHint" hidden></p>
+    <div id="userList"></div>
+  </div>
+  <div class="sheet-foot">
+    <div class="foot-left"><button type="button" class="btn btn-primary" id="addUserBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg><span>新增用户</span></button><button type="button" class="btn btn-quiet" id="syncUsersBtn">同步各系统用户</button></div>
+    <div class="foot-right">
+      <button type="button" class="btn btn-quiet" data-close-sheet>关闭</button>
+    </div>
+  </div>
+</section>
+
+<section class="sheet" id="userSheet" role="dialog" aria-modal="true" aria-labelledby="userSheetTitle" hidden>
+  <form id="userForm" novalidate>
+    <div class="sheet-head">
+      <h2 id="userSheetTitle">新增用户</h2>
+      <button type="button" class="icon-btn" id="userSheetClose" aria-label="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="field">
+        <label class="field-label" for="uUsername">用户名</label>
+        <input id="uUsername" type="text" maxlength="24" placeholder="登录用，如 zhangsan" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <p class="field-hint">2–24 个字符，字母、数字或中文开头，可用字母、数字、中文、下划线、点、短横线；创建后不可修改。</p>
+      </div>
+      <div class="field">
+        <label class="field-label" for="uDisplayName">显示名（可选）</label>
+        <input id="uDisplayName" type="text" maxlength="20" placeholder="例如：张三" autocomplete="off">
+      </div>
+      <div class="field">
+        <label class="field-label" for="uPassword">密码</label>
+        <input id="uPassword" type="password" maxlength="128" placeholder="至少 6 位" autocomplete="new-password">
+        <p class="field-hint" id="uPwdHint">设置登录密码（至少 6 位）。</p>
+      </div>
+      <div class="field">
+        <span class="field-label" id="uRoleLabel">角色</span>
+        <div class="segmented" role="group" aria-labelledby="uRoleLabel" id="uRole">
+          <button type="button" class="seg-btn" data-role="user" aria-pressed="true">普通用户</button>
+          <button type="button" class="seg-btn" data-role="admin" aria-pressed="false">管理员</button>
+        </div>
+        <p class="field-hint">管理员可访问全部系统，并能进入本后台管理站点与用户；普通用户只能访问下面勾选的系统。</p>
+      </div>
+      <div class="field" id="uSitesField">
+        <span class="field-label">可访问的系统</span>
+        <div class="perm-grid" id="uSites"></div>
+        <p class="field-hint">不勾选则无法进入任何系统。</p>
+      </div>
+      <label class="mini-check" id="uDisabledWrap" hidden><input type="checkbox" id="uDisabled"> <span>禁用该账号（禁用后无法登录，已登录的会话立即失效）</span></label>
+      <p class="form-error" id="userFormError" role="alert" hidden></p>
+    </div>
+    <div class="sheet-foot">
+      <div class="foot-left"><button type="button" class="btn btn-danger" id="deleteUserBtn" hidden>删除用户</button></div>
+      <div class="foot-right">
+        <button type="button" class="btn btn-quiet" id="userCancelBtn">取消</button>
+        <button type="submit" class="btn btn-primary" id="userSaveBtn">保存</button>
+      </div>
+    </div>
+  </form>
+</section>
+
+<section class="sheet" id="trashSheet" role="dialog" aria-modal="true" aria-labelledby="trashTitle" hidden>
+  <div class="sheet-head">
+    <h2 id="trashTitle">回收站</h2>
+    <button type="button" class="icon-btn" data-close-sheet aria-label="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+  </div>
+  <div class="sheet-body">
+    <p class="trash-hint">删除的站点会在这里保留 7 天，可以随时恢复；过期后自动清理。</p>
+    <div id="trashList"></div>
+  </div>
+  <div class="sheet-foot">
+    <div class="foot-left"></div>
+    <div class="foot-right">
+      <button type="button" class="btn btn-quiet" data-close-sheet>关闭</button>
+    </div>
+  </div>
+</section>
+
+<div class="dialog-scrim" id="dialogScrim" hidden></div>
+<section class="dialog" id="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dialogTitle" aria-describedby="dialogMsg" hidden>
+  <h2 id="dialogTitle">确认</h2>
+  <p id="dialogMsg"></p>
+  <div class="dialog-actions">
+    <button type="button" class="btn btn-secondary" id="dialogCancel">取消</button>
+    <button type="button" class="btn btn-primary" id="dialogOk">确定</button>
+  </div>
+</section>
+
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></symbol>
+  <symbol id="i-math" viewBox="0 0 24 24"><path d="M18 7V5a1 1 0 0 0-1-1H6.5a.5.5 0 0 0-.4.8l4.5 6a2 2 0 0 1 0 2.4l-4.5 6a.5.5 0 0 0 .4.8H17a1 1 0 0 0 1-1v-2"/></symbol>
+  <symbol id="i-flask" viewBox="0 0 24 24"><path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/></symbol>
+  <symbol id="i-contacts" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/><path d="m14.5 4-5 16"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 16v2"/><path d="M12 11v7"/><path d="M17 7v11"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M1 14h6"/><path d="M9 8h6"/><path d="M17 16h6"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a13.2 13.2 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.5 13.5 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="m2 2 20 20"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol>
+  <symbol id="i-chevron-up" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/></symbol>
+  <symbol id="i-restore" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+</svg>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>管理后台 - 初二暑假打卡</title>
+<style>
+  :root {
+    --sidebar-w: 220px;
+    --primary: #4f46e5;
+    --bg: #f1f5f9;
+    --card: #fff;
+    --text: #1e293b;
+    --text2: #64748b;
+    --border: #e2e8f0;
+    --radius: 10px;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    min-height: 100vh;
+  }
+
+  /* ========== Sidebar ========== */
+  .sidebar {
+    width: var(--sidebar-w);
+    background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    position: fixed; top:0; left:0; bottom:0;
+    z-index: 50;
+  }
+  .sidebar-logo {
+    padding: 20px 18px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .sidebar-nav { flex:1; padding: 12px 0; }
+  .sidebar-nav a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 20px;
+    color: #94a3b8;
+    text-decoration: none;
+    font-size: 0.9rem;
+    transition: all .15s;
+    border-left: 3px solid transparent;
+    cursor: pointer;
+  }
+  .sidebar-nav a:hover { color: #fff; background: rgba(255,255,255,0.05); }
+  .sidebar-nav a.active {
+    color: #fff;
+    background: rgba(79,70,229,0.25);
+    border-left-color: var(--primary);
+  }
+  .sidebar-nav a .icon { font-size: 1.1rem; width: 22px; text-align: center; }
+  .sidebar-footer {
+    padding: 14px 18px;
+    border-top: 1px solid rgba(255,255,255,0.1);
+    font-size: 0.78rem;
+    color: #64748b;
+  }
+  .sidebar-footer a { color: #94a3b8; text-decoration: none; }
+  .sidebar-footer a:hover { color: #fff; }
+
+  /* ========== Main ========== */
+  .main {
+    margin-left: var(--sidebar-w);
+    flex: 1;
+    padding: 28px 32px;
+    min-width: 0;
+  }
+  .page-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .page-subtitle { color: var(--text2); font-size: 0.85rem; margin-bottom: 24px; }
+
+  /* ========== Cards ========== */
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    padding: 20px 24px;
+    margin-bottom: 20px;
+  }
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  .card-title { font-weight: 700; font-size: 1rem; }
+
+  /* ========== Filter Bar ========== */
+  .filter-bar {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 20px;
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 14px 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .filter-bar label { font-size: 0.82rem; font-weight: 600; color: var(--text2); }
+  .filter-bar input[type="date"],
+  .filter-bar select {
+    padding: 7px 12px;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 0.85rem;
+    outline: none;
+  }
+  .filter-bar input:focus, .filter-bar select:focus { border-color: var(--primary); }
+  .btn {
+    padding: 8px 18px;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all .15s;
+  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: #4338ca; }
+  .btn-outline { background: #fff; color: var(--primary); border: 2px solid var(--primary); }
+  .btn-outline:hover { background: var(--primary); color: #fff; }
+  .btn-sm { padding: 5px 12px; font-size: 0.78rem; }
+
+  /* ========== Stats Grid ========== */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  .stat-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    border-top: 4px solid;
+    cursor: pointer;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .stat-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+  .stat-card .sc-icon { font-size: 1.6rem; margin-bottom: 6px; }
+  .stat-card .sc-name { font-weight: 700; font-size: 0.95rem; margin-bottom: 8px; }
+  .stat-card .sc-row { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--text2); }
+  .stat-card .sc-rate { font-size: 1.5rem; font-weight: 800; }
+  .stat-card .sc-bar {
+    height: 5px;
+    background: #e2e8f0;
+    border-radius: 5px;
+    margin-top: 8px;
+    overflow: hidden;
+  }
+  .stat-card .sc-bar-fill { height: 100%; border-radius: 5px; transition: width 0.5s; }
+
+  /* ========== Table ========== */
+  .table-wrap { overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+  }
+  th, td {
+    padding: 10px 14px;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  th {
+    background: #f8fafc;
+    font-weight: 700;
+    color: var(--text2);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    position: sticky; top: 0;
+  }
+  td.date-col { text-align: left; font-weight: 600; color: var(--text); }
+  .cell-done { color: #10b981; font-weight: 700; }
+  .cell-pending { color: #f59e0b; font-weight: 600; }
+  .cell-none { color: #cbd5e0; }
+  .clickable-cell {
+    cursor: pointer;
+    transition: background .15s;
+    border-radius: 4px;
+  }
+  .clickable-cell:hover { background: #f1f5f9; }
+
+  /* ========== Modal ========== */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset:0;
+    background: rgba(0,0,0,0.5);
+    z-index: 200;
+    align-items: center; justify-content: center;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal {
+    background: #fff;
+    border-radius: 14px;
+    padding: 28px;
+    width: 90%; max-width: 600px;
+    max-height: 80vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+    position: relative;
+    z-index: 201;
+  }
+  .modal h3 { margin-bottom: 14px; font-size: 1.15rem; display:flex; align-items:center; gap:8px; }
+  .modal-close {
+    position: absolute;
+    top: 14px; right: 18px;
+    background: none; border: none;
+    font-size: 1.3rem;
+    cursor: pointer;
+    color: #94a3b8;
+  }
+  .modal-close:hover { color: #000; }
+
+  /* ========== Detail Item ========== */
+  .detail-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .detail-status {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .detail-status.done { background: #d1fae5; color: #059669; }
+  .detail-status.pending { background: #fef3c7; color: #d97706; }
+  .detail-info { flex:1; min-width:0; }
+  .detail-name { font-size: 0.9rem; word-break: break-all; }
+  .detail-img { margin-top: 6px; }
+  .detail-img img {
+    max-width: 100%; max-height: 200px;
+    border-radius: 8px; border: 1px solid var(--border);
+    cursor: pointer;
+  }
+
+  /* ========== Lightbox ========== */
+  .lightbox {
+    display: none;
+    position: fixed; inset:0;
+    background: rgba(0,0,0,0.88);
+    z-index: 300;
+    align-items: center; justify-content: center;
+    cursor: pointer;
+  }
+  .lightbox.active { display: flex; }
+  .lightbox img { max-width:93vw; max-height:93vh; border-radius:8px; }
+
+  /* ========== Subject Detail View ========== */
+  .subj-summary {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 18px 24px;
+    margin-bottom: 18px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .subj-summary .ss-icon { font-size: 2.2rem; }
+  .subj-summary .ss-info { flex:1; min-width:0; }
+  .subj-summary .ss-name { font-size: 1.2rem; font-weight: 700; }
+  .subj-summary .ss-stats { display: flex; gap: 20px; flex-wrap: wrap; margin-top: 4px; }
+  .subj-summary .ss-stat { font-size: 0.82rem; color: var(--text2); }
+  .subj-summary .ss-stat strong { color: var(--text); }
+  .ss-rate-ring {
+    width: 64px; height: 64px;
+    flex-shrink: 0;
+  }
+
+  .day-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    margin-bottom: 14px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    overflow: hidden;
+  }
+  .day-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 18px;
+    background: #f8fafc;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    user-select: none;
+    transition: background .15s;
+  }
+  .day-card-header:hover { background: #f1f5f9; }
+  .day-card-header .dc-date { font-weight: 700; font-size: 0.95rem; display:flex; align-items:center; gap:6px; }
+  .day-card-header .dc-stats { display:flex; align-items:center; gap:10px; }
+  .day-card-header .dc-badge {
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+  .dc-badge.full { background: #d1fae5; color: #059669; }
+  .dc-badge.partial { background: #fef3c7; color: #d97706; }
+  .dc-badge.empty { background: #f1f5f9; color: #94a3b8; }
+
+  .day-card-body { padding: 14px 18px; }
+  .day-card-body.collapsed { display: none; }
+
+  .task-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 0;
+    border-bottom: 1px solid #f8fafc;
+    font-size: 0.88rem;
+  }
+  .task-row:last-child { border-bottom: none; }
+  .task-row .tr-check { font-size: 1rem; flex-shrink: 0; width:20px; text-align:center; }
+  .task-row .tr-check.done { color: #10b981; }
+  .task-row .tr-check.pending { color: #f59e0b; }
+  .task-row .tr-name { flex:1; min-width:0; word-break: break-all; }
+  .task-row .tr-photo img {
+    width: 36px; height: 36px;
+    object-fit: cover;
+    border-radius: 6px;
+    border:1px solid var(--border);
+    cursor: pointer;
+    transition: transform .15s;
+  }
+  .task-row .tr-photo img:hover { transform: scale(1.15); }
+
+  .photo-strip {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 8px 0 2px;
+    border-top: 1px dashed var(--border);
+    margin-top: 4px;
+    margin-left: 30px;
+  }
+  .photo-strip-label {
+    font-size: 0.72rem;
+    color: var(--text2);
+    width: 100%;
+    margin-bottom: 2px;
+  }
+  .photo-strip img {
+    width: 64px; height: 64px;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: transform .15s;
+  }
+  .photo-strip img:hover { transform: scale(1.08); }
+
+  .no-subject-hint {
+    text-align: center;
+    color: var(--text2);
+    padding: 40px;
+    background: var(--card);
+    border-radius: var(--radius);
+  }
+
+  /* ========== Section Visibility ========== */
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* ========== Responsive ========== */
+
+  /* ----- Tablet (768px - 1024px) ----- */
+  @media (max-width: 1024px) {
+    .main { padding: 22px 20px; }
+    .stats-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+    table { font-size: 0.8rem; }
+    th, td { padding: 8px 10px; }
+  }
+
+  /* ----- Mobile Landscape / Large Phones (≤ 768px) ----- */
+  @media (max-width: 768px) {
+    :root { --sidebar-w: 56px; }
+    .sidebar { width: var(--sidebar-w); }
+    .sidebar-logo span, .sidebar-nav a span:not(.icon), .sidebar-footer span { display: none; }
+    .sidebar-nav a { justify-content: center; padding: 14px 0; }
+    .sidebar-logo { justify-content: center; padding: 16px 0; }
+    .sidebar-footer { padding: 10px 0; text-align: center; }
+    .sidebar-footer a { font-size: 0.85rem; }
+    .main { padding: 16px 14px; }
+    .page-title { font-size: 1.25rem; }
+    .page-subtitle { font-size: 0.78rem; }
+    .filter-bar { flex-wrap: wrap; gap: 8px; padding: 12px 16px; }
+    .filter-bar label { font-size: 0.75rem; }
+    .filter-bar input, .filter-bar select { font-size: 0.78rem; padding: 6px 10px; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .stat-card { padding: 14px 16px; }
+    .stat-card .sc-rate { font-size: 1.25rem; }
+    .modal { max-width: 90vw; max-height: 90vh; }
+    /* Table: enhanced horizontal scroll with sticky date */
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -14px; }
+    table { font-size: 0.76rem; min-width: 600px; }
+    th, td { padding: 7px 8px; }
+    td.date-col { position: sticky; left: 0; background: #fff; z-index: 1; box-shadow: 2px 0 4px rgba(0,0,0,0.04); }
+    th:first-child { position: sticky; left: 0; background: #f8fafc; z-index: 2; }
+  }
+
+  /* ----- Mobile Portrait (480px - 640px) ----- */
+  @media (max-width: 640px) {
+    :root { --sidebar-w: 0px; }
+    /* Sidebar becomes bottom nav */
+    body { flex-direction: column; }
+    .sidebar {
+      position: fixed; bottom: 0; top: auto; left: 0; right: 0;
+      width: 100%; height: 54px;
+      flex-direction: row;
+      background: linear-gradient(90deg, #1e293b 0%, #0f172a 100%);
+      z-index: 100;
+      border-top: 1px solid rgba(255,255,255,0.08);
+    }
+    .sidebar-logo { display: none; }
+    .sidebar-nav {
+      display: flex; flex-direction: row; flex: 1;
+      padding: 0; justify-content: space-around;
+    }
+    .sidebar-nav a {
+      flex: 1; justify-content: center; padding: 4px 2px;
+      font-size: 0.68rem; flex-direction: column; gap: 2px;
+      border-left: none; border-top: 2px solid transparent;
+      white-space: nowrap;
+    }
+    .sidebar-nav a.active { border-left-color: transparent; border-top-color: var(--primary); }
+    .sidebar-nav a .icon { font-size: 1.15rem; width: auto; }
+    .sidebar-nav a span:not(.icon) { display: block !important; font-size: 0.62rem; }
+    .sidebar-footer {
+      display: none !important;
+    }
+    /* Main scrolls above bottom nav */
+    .main {
+      margin-left: 0; margin-bottom: 54px; padding: 14px 12px;
+      width: 100%;
+    }
+    .page-title { font-size: 1.15rem; }
+    .page-subtitle { margin-bottom: 14px; font-size: 0.75rem; }
+    .filter-bar {
+      flex-direction: column; align-items: stretch;
+      padding: 12px 14px; gap: 8px;
+    }
+    .filter-bar input[type="date"],
+    .filter-bar select { width: 100%; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .stat-card { padding: 10px 12px; border-radius: 8px; }
+    .stat-card .sc-icon { font-size: 1.3rem; }
+    .stat-card .sc-name { font-size: 0.82rem; }
+    .stat-card .sc-rate { font-size: 1.1rem; }
+    .stat-card .sc-row { font-size: 0.7rem; }
+    .table-wrap { margin: 0 -12px; }
+    table { font-size: 0.72rem; }
+    th, td { padding: 6px 7px; }
+    /* Full screen modal */
+    .modal {
+      width: 100%; max-width: 100%; height: 100%; max-height: 100vh;
+      border-radius: 0; padding: 20px 14px;
+    }
+    .modal-overlay.active { align-items: stretch; }
+    .detail-img img { max-height: 150px; }
+    /* photo gallery */
+    #photoGalleryContent div[style*="grid-template-columns"] {
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)) !important;
+    }
+  }
+
+  /* ----- Small Mobile (< 480px) ----- */
+  @media (max-width: 480px) {
+    .sidebar { height: 48px; }
+    .sidebar-nav a { font-size: 0.62rem; padding: 2px 1px; }
+    .sidebar-nav a .icon { font-size: 1.05rem; }
+    .sidebar-nav a span:not(.icon) { font-size: 0.55rem; }
+    .main { margin-bottom: 48px; padding: 10px 8px; }
+    .page-title { font-size: 1.05rem; }
+    .stats-grid { grid-template-columns: 1fr 1fr; gap: 6px; }
+    .stat-card .sc-icon { font-size: 1.1rem; margin-bottom: 2px; }
+    .stat-card .sc-name { font-size: 0.75rem; margin-bottom: 4px; }
+    .stat-card .sc-rate { font-size: 1rem; }
+    .stat-card .sc-row { font-size: 0.65rem; }
+    .filter-bar { padding: 10px 12px; gap: 6px; }
+    .filter-bar label { font-size: 0.7rem; }
+    .filter-bar input, .filter-bar select { font-size: 0.72rem; padding: 5px 8px; }
+    .card { padding: 12px 14px; }
+    .card-title { font-size: 0.88rem; }
+    .btn { padding: 6px 14px; font-size: 0.78rem; }
+    #photoGalleryContent div[style*="grid-template-columns"] {
+      grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)) !important;
+    }
+    /* detail modal */
+    .detail-item { gap: 6px; }
+    .detail-name { font-size: 0.8rem; }
+    .detail-status { width: 20px; height: 20px; font-size: 0.65rem; }
+    /* lightbox */
+    .lightbox img { max-width: 97vw; max-height: 88vh; border-radius: 4px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== Login Overlay ==================== -->
+<div id="loginOverlay" style="display:flex;position:fixed;inset:0;background:linear-gradient(135deg,#1e293b,#0f172a);z-index:999;align-items:center;justify-content:center;flex-direction:column;gap:10px;">
+  <div style="background:#fff;border-radius:14px;padding:36px 32px;width:90%;max-width:380px;box-shadow:0 20px 60px rgba(0,0,0,0.3);">
+    <h2 style="text-align:center;margin-bottom:4px;">📚 后台登录</h2>
+    <p style="text-align:center;color:#94a3b8;font-size:0.82rem;margin-bottom:20px;">暑假作业打卡管理系统</p>
+    <div style="margin-bottom:14px;">
+      <label style="display:block;font-size:0.82rem;font-weight:600;color:#475569;margin-bottom:4px;">用户名</label>
+      <input type="text" id="loginUser" placeholder="请输入用户名" style="width:100%;padding:10px 14px;border:2px solid #e2e8f0;border-radius:8px;font-family:inherit;font-size:0.9rem;outline:none;" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <div style="margin-bottom:20px;">
+      <label style="display:block;font-size:0.82rem;font-weight:600;color:#475569;margin-bottom:4px;">密码</label>
+      <input type="password" id="loginPass" placeholder="请输入密码" style="width:100%;padding:10px 14px;border:2px solid #e2e8f0;border-radius:8px;font-family:inherit;font-size:0.9rem;outline:none;" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <p id="loginError" style="color:#e74c3c;font-size:0.78rem;text-align:center;margin-bottom:10px;display:none;"></p>
+    <button onclick="doLogin()" style="width:100%;padding:11px;background:#4f46e5;color:#fff;border:none;border-radius:8px;font-size:0.95rem;font-weight:600;cursor:pointer;font-family:inherit;">登 录</button>
+  </div>
+</div>
+
+<!-- ==================== Sidebar ==================== -->
+<aside class="sidebar" id="sidebar" style="display:none;">
+  <div class="sidebar-logo">
+    <span class="icon">📚</span><span>暑假打卡后台</span>
+  </div>
+  <nav class="sidebar-nav">
+    <a class="active" data-page="dashboard" onclick="switchPage('dashboard')">
+      <span class="icon">📊</span><span>总览仪表盘</span>
+    </a>
+    <a data-page="records" onclick="switchPage('records')">
+      <span class="icon">📋</span><span>打卡记录表</span>
+    </a>
+    <a data-page="photos" onclick="switchPage('photos')">
+      <span class="icon">📷</span><span>照片相册</span>
+    </a>
+    <a data-page="users" onclick="switchPage('users')" id="navUsers" style="display:none;">
+      <span class="icon">👥</span><span>用户管理</span>
+    </a>
+    <a data-page="logs" onclick="switchPage('logs')">
+      <span class="icon">📜</span><span>操作日志</span>
+    </a>
+    <a data-page="backup" onclick="switchPage('backup')" id="navBackup" style="display:none;">
+      <span class="icon">💾</span><span>数据备份</span>
+    </a>
+  </nav>
+  <div class="sidebar-footer" id="sidebarFooter" style="display:flex;flex-direction:column;gap:8px;">
+    <span style="font-size:0.75rem;" id="sidebarUser"></span>
+    <div style="display:flex;gap:6px;">
+      <a href="/" style="flex:1;" title="在当前窗口返回打卡页">← 打卡页</a>
+      <a href="#" onclick="doLogout()" style="flex:1;text-align:right;">退出</a>
+    </div>
+  </div>
+</aside>
+
+<!-- ==================== Main Content ==================== -->
+<div class="main">
+
+  <!-- ========== Dashboard ========== -->
+  <section class="section active" id="section-dashboard">
+    <h1 class="page-title">📊 总览仪表盘</h1>
+    <p class="page-subtitle">各学科打卡完成情况一览</p>
+    <div class="filter-bar">
+      <label>日期范围：</label>
+      <input type="date" id="dashFrom" value="2026-07-01" step="1" onchange="loadDashboard()">
+      <span style="color:var(--text2)">至</span>
+      <input type="date" id="dashTo" value="2026-08-31" step="1" onchange="loadDashboard()">
+      <button class="btn btn-primary btn-sm" onclick="loadDashboard()">刷新</button>
+    </div>
+    <div id="dashboardContent">加载中...</div>
+  </section>
+
+  <!-- ========== Records ========== -->
+  <section class="section" id="section-records">
+    <h1 class="page-title">📋 打卡记录表</h1>
+    <p class="page-subtitle">按日期和学科查看每日打卡详情，点击单元格查看任务明细</p>
+    <div class="filter-bar">
+      <label>日期范围：</label>
+      <input type="date" id="recFrom" value="2026-07-01" step="1" onchange="loadRecords()">
+      <span style="color:var(--text2)">至</span>
+      <input type="date" id="recTo" value="2026-08-31" step="1" onchange="loadRecords()">
+      <label style="margin-left:12px;">学科：</label>
+      <select id="recSubject" onchange="loadRecords()">
+        <option value="">全部学科</option>
+      </select>
+      <button class="btn btn-primary btn-sm" onclick="loadRecords()">查询</button>
+    </div>
+    <div class="card">
+      <div class="table-wrap" id="recordsTable">加载中...</div>
+    </div>
+  </section>
+
+  <!-- ========== Photos ========== -->
+  <section class="section" id="section-photos">
+    <h1 class="page-title">📷 照片相册</h1>
+    <p class="page-subtitle">查看所有上传的作业照片</p>
+    <div class="filter-bar">
+      <label>月份：</label>
+      <input type="month" id="photoMonth" onchange="loadPhotoGallery()">
+      <button class="btn btn-outline btn-sm" onclick="document.getElementById('photoMonth').value='';loadPhotoGallery();">全部</button>
+    </div>
+    <div id="photoGalleryContent">加载中...</div>
+  </section>
+
+  <!-- ========== Logs ========== -->
+  <section class="section" id="section-logs">
+    <h1 class="page-title">📜 操作日志</h1>
+    <p class="page-subtitle">查看所有操作记录，包括IP、设备和时间</p>
+    <div class="filter-bar">
+      <label>操作类型：</label>
+      <select id="logAction" onchange="loadLogs()">
+        <option value="">全部操作</option>
+      </select>
+      <label>日期范围：</label>
+      <input type="date" id="logFrom" onchange="loadLogs()">
+      <span style="color:var(--text2)">至</span>
+      <input type="date" id="logTo" onchange="loadLogs()">
+      <button class="btn btn-primary btn-sm" onclick="loadLogs()">查询</button>
+    </div>
+    <div class="card" style="padding:0;overflow:hidden;">
+      <div class="table-wrap" id="logsTable" style="max-height:65vh;overflow-y:auto;">加载中...</div>
+    </div>
+    <div id="logPagination" style="display:flex;justify-content:center;align-items:center;gap:8px;margin-top:12px;"></div>
+  </section>
+
+  <!-- ========== Backup & Restore ========== -->
+  <section class="section" id="section-backup">
+    <h1 class="page-title">💾 数据备份与恢复</h1>
+    <p class="page-subtitle">备份 / 恢复数据库和全部打卡照片，防止数据丢失</p>
+    <div style="display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start;">
+      <!-- 备份 -->
+      <div class="card" style="flex:1;min-width:300px;max-width:430px;">
+        <div class="card-header"><span class="card-title">📤 下载备份</span></div>
+        <p style="font-size:0.85rem;color:var(--text2);margin-bottom:14px;">
+          将数据库和全部照片打包为一个 .zip 文件，可用于数据迁移或防丢失。建议定期下载保存。
+        </p>
+        <div id="backupStats" style="font-size:0.85rem;color:var(--text2);margin-bottom:16px;">加载中...</div>
+        <button class="btn btn-primary" onclick="downloadBackup()">⬇ 下载备份文件</button>
+      </div>
+      <!-- 恢复 -->
+      <div class="card" style="flex:1;min-width:300px;max-width:430px;">
+        <div class="card-header"><span class="card-title">📥 从备份恢复</span></div>
+        <p style="font-size:0.85rem;color:var(--text2);margin-bottom:14px;">
+          <b style="color:#ef4444;">⚠ 恢复将覆盖当前所有任务、打卡记录和照片。</b>
+          操作前系统会自动保留一份当前数据（存于服务器 data/backups/ 目录）。
+        </p>
+        <input type="file" id="restoreFile" accept=".zip" style="margin-bottom:12px;font-size:0.82rem;width:100%;">
+        <input type="password" id="restorePassword" placeholder="输入管理员密码确认" style="width:100%;padding:9px 12px;border:2px solid var(--border);border-radius:8px;font-family:inherit;font-size:0.85rem;outline:none;margin-bottom:12px;">
+        <button class="btn btn-sm" style="background:#ef4444;color:#fff;" onclick="restoreBackup()">⚠ 开始恢复</button>
+        <p id="restoreMsg" style="font-size:0.78rem;margin-top:10px;color:var(--text2);"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== Users ========== -->
+  <section class="section" id="section-users">
+    <h1 class="page-title">👥 用户管理</h1>
+    <p class="page-subtitle">管理系统用户账号</p>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start;">
+      <!-- 添加用户表单 -->
+      <div class="card" style="flex:1;min-width:280px;max-width:400px;">
+        <div class="card-header"><span class="card-title">➕ 添加用户</span></div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <input type="text" id="newUsername" placeholder="用户名" style="padding:9px 12px;border:2px solid var(--border);border-radius:8px;font-family:inherit;font-size:0.85rem;outline:none;">
+          <input type="text" id="newDisplayName" placeholder="显示名称（可选）" style="padding:9px 12px;border:2px solid var(--border);border-radius:8px;font-family:inherit;font-size:0.85rem;outline:none;">
+          <input type="password" id="newPassword" placeholder="密码（至少4位）" style="padding:9px 12px;border:2px solid var(--border);border-radius:8px;font-family:inherit;font-size:0.85rem;outline:none;">
+          <select id="newRole" style="padding:9px 12px;border:2px solid var(--border);border-radius:8px;font-family:inherit;font-size:0.85rem;outline:none;">
+            <option value="student">学生</option>
+            <option value="admin">管理员</option>
+          </select>
+          <p id="userFormError" style="color:#e74c3c;font-size:0.75rem;display:none;"></p>
+          <button class="btn btn-primary" onclick="createUser()">添加用户</button>
+        </div>
+      </div>
+      <!-- 用户列表 -->
+      <div class="card" style="flex:2;min-width:400px;">
+        <div class="card-header"><span class="card-title">📋 用户列表</span></div>
+        <div class="table-wrap" id="userTable">加载中...</div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- ==================== Detail Modal ==================== -->
+<div class="modal-overlay" id="detailModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeDetail()">&times;</button>
+    <h3 id="detailTitle"></h3>
+    <div id="detailContent"></div>
+  </div>
+</div>
+
+<!-- ==================== Lightbox ==================== -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+  <img id="lightboxImg" alt="预览" style="display:none;">
+</div>
+
+<script>
+// ==================== Auth ====================
+let currentUser = null;
+
+async function doLogin() {
+  const username = document.getElementById('loginUser').value.trim();
+  const password = document.getElementById('loginPass').value;
+  const errEl = document.getElementById('loginError');
+
+  if (!username || !password) {
+    errEl.textContent = '请输入用户名和密码';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  try {
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      errEl.textContent = data.error || '登录失败';
+      errEl.style.display = 'block';
+      return;
+    }
+    currentUser = data;
+    onLoginSuccess();
+  } catch (e) {
+    errEl.textContent = '网络错误，请重试';
+    errEl.style.display = 'block';
+  }
+}
+
+async function doLogout() {
+  await fetch('/api/auth/logout', { method: 'POST' });
+  currentUser = null;
+  document.getElementById('loginOverlay').style.display = 'flex';
+  document.getElementById('sidebar').style.display = 'none';
+  document.querySelector('.main').style.display = 'none';
+  document.getElementById('loginUser').value = '';
+  document.getElementById('loginPass').value = '';
+  document.getElementById('loginError').style.display = 'none';
+}
+
+async function checkAuth() {
+  try {
+    const res = await fetch('/api/auth/me');
+    const data = await res.json();
+    if (data.logged_in) {
+      currentUser = data;
+      onLoginSuccess();
+    } else {
+      showLogin();
+    }
+  } catch (e) {
+    showLogin();
+  }
+}
+
+function showLogin() {
+  document.getElementById('loginOverlay').style.display = 'flex';
+  document.getElementById('sidebar').style.display = 'none';
+  document.querySelector('.main').style.display = 'none';
+}
+
+function onLoginSuccess() {
+  document.getElementById('loginOverlay').style.display = 'none';
+  document.getElementById('sidebar').style.display = 'flex';
+  document.querySelector('.main').style.display = '';
+  document.getElementById('sidebarUser').textContent =
+    '👤 ' + (currentUser.display_name || currentUser.username) +
+    (currentUser.role === 'admin' ? ' (管理员)' : '');
+
+  // 仅管理员可见用户管理 / 数据备份
+  if (currentUser.role === 'admin') {
+    document.getElementById('navUsers').style.display = 'flex';
+    document.getElementById('navBackup').style.display = 'flex';
+  } else {
+    document.getElementById('navUsers').style.display = 'none';
+    document.getElementById('navBackup').style.display = 'none';
+  }
+
+  init();
+}
+
+// ==================== Global State ====================
+let allSubjects = [];
+
+async function fetchSubjects() {
+  const res = await fetch('/api/subjects');
+  allSubjects = await res.json();
+}
+
+// ==================== Page Switching ====================
+function switchPage(page) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.sidebar-nav a').forEach(a => a.classList.remove('active'));
+  document.getElementById('section-' + page).classList.add('active');
+  document.querySelector(`[data-page="${page}"]`).classList.add('active');
+
+  if (page === 'dashboard') loadDashboard();
+  if (page === 'records') loadRecords();
+  if (page === 'photos') loadPhotoGallery();
+  if (page === 'users') loadUserList();
+  if (page === 'logs') loadLogs();
+  if (page === 'backup') loadBackupStats();
+}
+
+// ==================== Backup & Restore ====================
+async function loadBackupStats() {
+  const el = document.getElementById('backupStats');
+  if (!el) return;
+  try {
+    const res = await fetch('/api/admin/backup-stats');
+    if (!res.ok) throw new Error('加载失败');
+    const data = await res.json();
+    el.textContent = `📋 ${data.tasks} 个任务　📷 ${data.photos} 张照片　📜 ${data.logs} 条日志`;
+  } catch (e) {
+    el.textContent = '获取统计失败';
+  }
+}
+
+async function downloadBackup() {
+  const btn = document.querySelector('#section-backup .btn-primary');
+  if (!btn || btn.disabled) return;
+  const original = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '⏳ 正在打包，请稍候...';
+  try {
+    const res = await fetch('/api/admin/backup');
+    if (!res.ok) {
+      let msg = 'HTTP ' + res.status;
+      try {
+        const d = await res.json();
+        if (d.error) msg = d.error;
+      } catch (e) {}
+      alert('备份失败：' + msg);
+      return;
+    }
+    let filename = 'zuoye-backup.zip';
+    const cd = res.headers.get('Content-Disposition') || '';
+    const m = cd.match(/filename\*?=(?:UTF-8''|")([^";]+)/i);
+    if (m) filename = m[1].replace(/"/g, '');
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  } catch (e) {
+    alert('下载失败：' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = original;
+  }
+}
+
+async function restoreBackup() {
+  const fileInput = document.getElementById('restoreFile');
+  const pwd = document.getElementById('restorePassword').value.trim();
+  const msg = document.getElementById('restoreMsg');
+  msg.textContent = '';
+
+  if (!fileInput.files.length) {
+    msg.textContent = '请先选择备份文件（.zip）';
+    msg.style.color = '#ef4444';
+    return;
+  }
+  if (!pwd) {
+    msg.textContent = '请输入管理员密码';
+    msg.style.color = '#ef4444';
+    return;
+  }
+  if (!confirm('确定要从备份恢复吗？\n\n当前所有任务、打卡记录和照片将被备份文件覆盖！\n（系统会先自动保留一份当前数据）')) return;
+
+  const fd = new FormData();
+  fd.append('file', fileInput.files[0]);
+  fd.append('password', pwd);
+
+  msg.textContent = '正在恢复，请稍候...';
+  msg.style.color = '#f59e0b';
+
+  try {
+    const res = await fetch('/api/admin/restore', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (!res.ok) {
+      msg.textContent = '恢复失败：' + (data.error || '未知错误');
+      msg.style.color = '#ef4444';
+      return;
+    }
+    const stats = data.info?.stats || {};
+    msg.textContent = `✅ 恢复成功！已恢复 ${stats.tasks ?? '?'} 个任务 / ${stats.photos ?? '?'} 张照片。`;
+    msg.style.color = '#10b981';
+    fileInput.value = '';
+    document.getElementById('restorePassword').value = '';
+    loadBackupStats();
+    loadDashboard();
+  } catch (e) {
+    msg.textContent = '网络错误：' + e.message;
+    msg.style.color = '#ef4444';
+  }
+}
+
+// ==================== Dashboard ====================
+async function loadDashboard() {
+  const from = document.getElementById('dashFrom').value;
+  const to = document.getElementById('dashTo').value;
+  const res = await fetch(`/api/admin/subject-stats?from=${from}&to=${to}`);
+  const stats = await res.json();
+
+  if (stats.length === 0) {
+    document.getElementById('dashboardContent').innerHTML =
+      '<div class="card" style="text-align:center;color:var(--text2);padding:40px;">该日期范围内暂无打卡记录</div>';
+    return;
+  }
+
+  let html = '<div class="stats-grid">';
+  for (const s of stats) {
+    html += `
+    <div class="stat-card" style="border-top-color:${s.color}" onclick="filterBySubject('${s.subject_id}')">
+      <div class="sc-icon">${s.icon}</div>
+      <div class="sc-name">${s.name}</div>
+      <div class="sc-row"><span>${s.done}/${s.total} 已完成</span><span class="sc-rate" style="color:${s.color}">${s.rate}%</span></div>
+      <div class="sc-bar"><div class="sc-bar-fill" style="width:${s.rate}%;background:${s.color}"></div></div>
+      <div class="sc-row" style="margin-top:4px;"><span>覆盖 ${s.days} 天</span></div>
+    </div>`;
+  }
+  html += '</div>';
+  document.getElementById('dashboardContent').innerHTML = html;
+}
+
+function filterBySubject(sid) {
+  switchPage('records');
+  document.getElementById('recSubject').value = sid;
+  loadRecords();
+}
+
+// ==================== Records Table ====================
+async function loadRecords() {
+  const from = document.getElementById('recFrom').value;
+  const to = document.getElementById('recTo').value;
+  const subj = document.getElementById('recSubject').value;
+
+  // Init subject dropdown
+  if (!allSubjects.length) await fetchSubjects();
+  let sel = document.getElementById('recSubject');
+  let selVal = sel.value;
+  sel.innerHTML = '<option value="">全部学科（总览表）</option>' +
+    allSubjects.map(s => `<option value="${s.id}" ${s.id===selVal?'selected':''}>${s.icon} ${s.name}</option>`).join('');
+
+  // 选择了具体学科 → 展示详细卡片视图
+  if (subj) {
+    await loadSubjectDetail(subj, from, to);
+    return;
+  }
+
+  // 全部学科 → 展示原有汇总表格
+  let url = `/api/admin/records?from=${from}&to=${to}`;
+  const res = await fetch(url);
+  const data = await res.json();
+
+  if (data.records.length === 0) {
+    document.getElementById('recordsTable').innerHTML =
+      '<div style="text-align:center;color:var(--text2);padding:30px;">暂无记录，请先生成任务</div>';
+    return;
+  }
+
+  const subjects = data.subjects;
+  const subjMap = {};
+  for (const s of subjects) subjMap[s.id] = s;
+
+  let html = '<table><thead><tr><th>日期</th>';
+  for (const s of subjects) {
+    html += `<th>${s.icon} ${s.name}</th>`;
+  }
+  html += '<th>当日完成率</th></tr></thead><tbody>';
+
+  for (const row of data.records) {
+    html += `<tr><td class="date-col">${row.date}</td>`;
+    let dayDone = 0, dayTotal = 0;
+    for (const s of subjects) {
+      const info = row.subjects[s.id];
+      if (info && info.total > 0) {
+        dayDone += info.done;
+        dayTotal += info.total;
+        let cls = info.rate === 100 ? 'cell-done' : (info.rate > 0 ? 'cell-pending' : 'cell-none');
+        html += `<td class="clickable-cell ${cls}" onclick="openDetail('${row.date}','${s.id}')">${info.done}/${info.total}</td>`;
+      } else {
+        html += `<td class="cell-none">-</td>`;
+      }
+    }
+    const dayRate = dayTotal > 0 ? Math.round(dayDone / dayTotal * 100) : 0;
+    html += `<td style="font-weight:700;color:${dayRate===100?'#10b981':(dayRate>0?'#f59e0b':'#cbd5e0')}">${dayRate}%</td></tr>`;
+  }
+  html += '</tbody></table>';
+  document.getElementById('recordsTable').innerHTML = html;
+}
+
+// 学科详情视图
+async function loadSubjectDetail(subjId, from, to) {
+  const res = await fetch(`/api/admin/subject-detail?subject=${subjId}&from=${from}&to=${to}`);
+  const data = await res.json();
+  const subjInfo = allSubjects.find(s => s.id === subjId) || {};
+
+  if (!data.days || data.days.length === 0) {
+    document.getElementById('recordsTable').innerHTML = `
+      <div style="text-align:center;color:var(--text2);padding:40px;">
+        <div style="font-size:3rem;margin-bottom:12px;">📭</div>
+        <p>该学科在选定日期范围内暂无打卡记录</p>
+      </div>`;
+    return;
+  }
+
+  const s = data.summary;
+  let html = '';
+
+  // ---- 顶部汇总卡片 ----
+  html += `<div class="subj-summary" style="border-left:5px solid ${subjInfo.color||'#4f46e5'}">
+    <span class="ss-icon">${subjInfo.icon||'📝'}</span>
+    <div class="ss-info">
+      <div class="ss-name" style="color:${subjInfo.color||'#333'}">${subjInfo.name||subjId}</div>
+      <div class="ss-stats">
+        <span class="ss-stat">📅 <strong>${s.total_days}</strong> 天</span>
+        <span class="ss-stat">📋 <strong>${s.total_done}/${s.total_tasks}</strong> 项已完成</span>
+        <span class="ss-stat">📷 <strong>${data.days.reduce((c,d)=>c+d.photos.length,0)}</strong> 张照片</span>
+      </div>
+    </div>
+    <svg class="ss-rate-ring" viewBox="0 0 40 40">
+      <circle cx="20" cy="20" r="17" fill="none" stroke="#e2e8f0" stroke-width="4"/>
+      <circle cx="20" cy="20" r="17" fill="none" stroke="${subjInfo.color||'#4f46e5'}" stroke-width="4"
+        stroke-dasharray="${s.overall_rate * 1.068} 106.8" stroke-linecap="round"
+        transform="rotate(-90 20 20)" style="transition:stroke-dasharray .5s"/>
+      <text x="20" y="22" text-anchor="middle" font-size="9" font-weight="800" fill="var(--text)">${s.overall_rate}%</text>
+    </svg>
+  </div>`;
+
+  // ---- 每日卡片 ----
+  for (const day of data.days) {
+    const rateCls = day.rate === 100 ? 'full' : (day.rate > 0 ? 'partial' : 'empty');
+    const rateLabel = day.rate === 100 ? '全部完成' : (day.rate > 0 ? `${day.rate}%` : '未开始');
+
+    html += `<div class="day-card">
+      <div class="day-card-header" onclick="toggleDayCard(this)">
+        <div class="dc-date">
+          <span>📅 ${day.date}</span>
+          <span style="font-size:0.75rem;color:var(--text2);font-weight:400">${day.tasks.length} 项任务</span>
+        </div>
+        <div class="dc-stats">
+          <div class="progress-bar-mini" style="width:100px;height:6px;background:#e2e8f0;border-radius:3px;overflow:hidden;">
+            <div style="height:100%;width:${day.rate}%;background:${subjInfo.color||'#4f46e5'};border-radius:3px;transition:width .4s"></div>
+          </div>
+          <span class="dc-badge ${rateCls}">${day.done}/${day.total} ${rateLabel}</span>
+          <span style="font-size:0.7rem;color:var(--text2)">${day.photos.length>0?`📷${day.photos.length}`:''}</span>
+        </div>
+      </div>
+      <div class="day-card-body">`;
+
+    // 任务列表
+    for (const t of day.tasks) {
+      html += `<div class="task-row">
+        <span class="tr-check ${t.completed?'done':'pending'}">${t.completed?'✓':'○'}</span>
+        <span class="tr-name" style="${t.completed?'':'color:#94a3b8'}">${escHtml(t.name)}</span>`;
+      const imgs = t.images || [];
+      if (imgs.length > 0) {
+        html += '<span class="tr-photo" style="display:flex;gap:4px;flex-wrap:wrap;">';
+        for (const img of imgs) {
+          html += `<img src="/uploads/${img}" alt="照片" onclick="event.stopPropagation();openLightbox('/uploads/${img}')" title="查看大图">`;
+        }
+        html += '</span>';
+      }
+      html += `</div>`;
+    }
+
+    // 当日照片合集
+    if (day.photos.length > 0) {
+      html += `<div class="photo-strip">
+        <span class="photo-strip-label">📷 当日照片 (${day.photos.length}张)</span>`;
+      for (const p of day.photos) {
+        html += `<img src="/uploads/${p.image_path}" alt="${escHtml(p.task_name)}"
+          onclick="event.stopPropagation();openLightbox('/uploads/${p.image_path}')" title="${escHtml(p.task_name)}" loading="lazy">`;
+      }
+      html += `</div>`;
+    }
+
+    html += `</div></div>`;
+  }
+
+  document.getElementById('recordsTable').innerHTML = html;
+}
+
+// 折叠/展开每日卡片
+function toggleDayCard(header) {
+  const body = header.nextElementSibling;
+  if (body) body.classList.toggle('collapsed');
+}
+
+// ==================== Detail Modal ====================
+async function openDetail(d, sid) {
+  const subj = allSubjects.find(s => s.id === sid) || {};
+  document.getElementById('detailTitle').innerHTML =
+    `${subj.icon||'📝'} ${subj.name||sid} — ${d} 任务明细`;
+  document.getElementById('detailModal').classList.add('active');
+
+  const res = await fetch(`/api/admin/date-detail?date=${d}&subject=${sid}`);
+  const tasks = await res.json();
+
+  let html = '';
+  for (const t of tasks) {
+    const done = t.completed;
+    html += `<div class="detail-item">
+      <div class="detail-status ${done?'done':'pending'}">${done?'✓':'○'}</div>
+      <div class="detail-info">
+        <div class="detail-name">${escHtml(t.task_name)}</div>`;
+    const imgs = t.images || [];
+    if (imgs.length > 0) {
+      html += '<div class="detail-img" style="display:flex;flex-wrap:wrap;gap:6px;">';
+      for (const img of imgs) {
+        html += `<img src="/uploads/${img}" alt="照片" onclick="event.stopPropagation();openLightbox('/uploads/${img}')"
+                 style="max-width:120px;max-height:120px;border-radius:6px;border:1px solid var(--border);cursor:pointer;object-fit:cover;">`;
+      }
+      html += '</div>';
+    }
+    html += `</div></div>`;
+  }
+  document.getElementById('detailContent').innerHTML = html || '<p style="color:var(--text2)">暂无任务</p>';
+}
+
+function closeDetail() {
+  document.getElementById('detailModal').classList.remove('active');
+}
+
+// Click outside to close
+document.getElementById('detailModal').addEventListener('click', function(e) {
+  if (e.target === this) closeDetail();
+});
+
+// ==================== Lightbox ====================
+function openLightbox(src) {
+  const img = document.getElementById('lightboxImg');
+  img.src = src;
+  img.style.display = '';
+  document.getElementById('lightbox').classList.add('active');
+}
+function closeLightbox() {
+  document.getElementById('lightbox').classList.remove('active');
+  setTimeout(() => {
+    document.getElementById('lightboxImg').style.display = 'none';
+  }, 200);
+}
+
+// ==================== Photo Gallery ====================
+async function loadPhotoGallery() {
+  const month = document.getElementById('photoMonth').value;
+  if (!month) {
+    const now = new Date();
+    document.getElementById('photoMonth').value = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0');
+  }
+
+  const m = document.getElementById('photoMonth').value;
+  const url = m ? `/api/photos?month=${m}` : '/api/photos';
+  const res = await fetch(url);
+  const photos = await res.json();
+
+  const container = document.getElementById('photoGalleryContent');
+  if (photos.length === 0) {
+    container.innerHTML = '<div class="card" style="text-align:center;color:var(--text2);padding:30px;">暂无上传照片</div>';
+    return;
+  }
+
+  const subjMap = {};
+  for (const s of allSubjects) subjMap[s.id] = s;
+
+  const grouped = {};
+  for (const p of photos) {
+    if (!grouped[p.task_date]) grouped[p.task_date] = [];
+    grouped[p.task_date].push(p);
+  }
+
+  let html = '';
+  for (const [d, items] of Object.entries(grouped)) {
+    html += `<div class="card"><div class="card-header"><span class="card-title">📅 ${d}</span><span style="color:var(--text2);font-size:0.8rem;">${items.length} 张</span></div>`;
+    html += '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;">';
+    for (const item of items) {
+      const subj = subjMap[item.subject_id] || {};
+      html += `
+      <div style="border:1px solid var(--border);border-radius:10px;overflow:hidden;cursor:pointer;transition:box-shadow .15s;"
+           onclick="openLightbox('/uploads/${item.image_path}')"
+           onmouseover="this.style.boxShadow='0 4px 12px rgba(0,0,0,0.1)'"
+           onmouseout="this.style.boxShadow='none'">
+        <img src="/uploads/${item.image_path}" style="width:100%;height:110px;object-fit:cover;" alt="照片" loading="lazy">
+        <div style="padding:7px 9px;">
+          <div style="font-size:0.7rem;font-weight:600;color:${subj.color||'#999'}">${subj.icon||''} ${subj.name||item.subject_id}</div>
+          <div style="font-size:0.72rem;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escHtml(item.task_name)}">${escHtml(item.task_name)}</div>
+        </div>
+      </div>`;
+    }
+    html += '</div></div>';
+  }
+  container.innerHTML = html;
+}
+
+// ==================== User Management ====================
+async function loadUserList() {
+  const res = await fetch('/api/users');
+  if (res.status === 401) { doLogout(); return; }
+  if (res.status === 403) {
+    document.getElementById('userTable').innerHTML =
+      '<div style="text-align:center;color:var(--text2);padding:30px;">仅管理员可访问用户管理</div>';
+    return;
+  }
+  const users = await res.json();
+
+  let html = '<table><thead><tr><th>ID</th><th>用户名</th><th>显示名</th><th>角色</th><th>创建时间</th><th>操作</th></tr></thead><tbody>';
+  for (const u of users) {
+    const isSelf = u.id === currentUser.id;
+    html += `<tr>
+      <td>${u.id}</td>
+      <td><strong>${escHtml(u.username)}</strong>${isSelf?' <span style="color:#4f46e5;font-size:0.7rem;">(我)</span>':''}</td>
+      <td>${escHtml(u.display_name||'')}</td>
+      <td><span style="padding:2px 8px;border-radius:12px;font-size:0.72rem;font-weight:600;${u.role==='admin'?'background:#ede9fe;color:#5b21b6':'background:#e0f2fe;color:#0369a1'}">${u.role==='admin'?'管理员':'学生'}</span></td>
+      <td style="font-size:0.8rem;color:var(--text2);">${u.created_at||''}</td>
+      <td style="display:flex;gap:6px;">
+        <button class="btn btn-outline btn-sm" onclick="showEditUser(${u.id},'${escHtml(u.username)}','${escHtml(u.display_name||'')}','${u.role}')">编辑</button>
+        ${!isSelf ? `<button class="btn btn-sm" style="background:#e74c3c;color:#fff;" onclick="deleteUser(${u.id},'${escHtml(u.username)}')">删除</button>` : ''}
+      </td>
+    </tr>`;
+  }
+  html += '</tbody></table>';
+  document.getElementById('userTable').innerHTML = html;
+}
+
+async function createUser() {
+  const username = document.getElementById('newUsername').value.trim();
+  const displayName = document.getElementById('newDisplayName').value.trim();
+  const password = document.getElementById('newPassword').value;
+  const role = document.getElementById('newRole').value;
+  const errEl = document.getElementById('userFormError');
+
+  if (!username || !password) {
+    errEl.textContent = '用户名和密码不能为空';
+    errEl.style.display = 'block';
+    return;
+  }
+  if (password.length < 4) {
+    errEl.textContent = '密码至少4个字符';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  const res = await fetch('/api/users', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password, display_name: displayName, role })
+  });
+  const data = await res.json();
+
+  if (!res.ok) {
+    errEl.textContent = data.error || '创建失败';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  errEl.style.display = 'none';
+  document.getElementById('newUsername').value = '';
+  document.getElementById('newDisplayName').value = '';
+  document.getElementById('newPassword').value = '';
+  loadUserList();
+}
+
+function showEditUser(id, username, displayName, role) {
+  const newDn = prompt('显示名称：', displayName);
+  if (newDn === null) return;
+  const newRole = confirm('当前角色：' + (role === 'admin' ? '管理员' : '学生') +
+    '\n\n点击"确定"切换为' + (role === 'admin' ? '学生' : '管理员') +
+    '\n点击"取消"保持当前角色')
+    ? (role === 'admin' ? 'student' : 'admin')
+    : role;
+
+  const newPwd = prompt('新密码（留空不修改，至少4位）：', '');
+  if (newPwd !== null && newPwd !== '' && newPwd.length < 4) {
+    alert('密码至少4个字符');
+    return;
+  }
+
+  const body = { display_name: newDn, role: newRole };
+  if (newPwd) body.password = newPwd;
+
+  fetch('/api/users/' + id, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  }).then(r => r.json()).then(data => {
+    if (data.error) { alert(data.error); return; }
+    loadUserList();
+  });
+}
+
+async function deleteUser(id, username) {
+  if (!confirm('确定要删除用户"' + username + '"吗？\n此操作不可恢复。')) return;
+  const res = await fetch('/api/users/' + id, { method: 'DELETE' });
+  const data = await res.json();
+  if (data.error) { alert(data.error); return; }
+  loadUserList();
+}
+
+// ==================== Utils ====================
+function escHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// ==================== Operation Logs ====================
+let logCurrentPage = 1;
+let logActions = [];
+
+async function loadLogs(page = 1) {
+  logCurrentPage = page;
+  const action = document.getElementById('logAction').value;
+  const from = document.getElementById('logFrom').value;
+  const to = document.getElementById('logTo').value;
+
+  let url = `/api/admin/logs?page=${page}&per_page=30`;
+  if (action) url += `&action=${encodeURIComponent(action)}`;
+  if (from) url += `&from=${from}`;
+  if (to) url += `&to=${to}`;
+
+  const res = await fetch(url);
+  if (res.status === 401) { doLogout(); return; }
+  const data = await res.json();
+
+  // Populate action dropdown (always show all known actions)
+  const allActions = ['登录','退出','创建用户','更新用户','删除用户',
+    '添加学科','删除学科','添加模板','删除模板',
+    '生成任务','完成','取消完成','上传图片','删除图片'];
+  if (data.actions && data.actions.length > 0) {
+    logActions = data.actions;
+  }
+  // Merge DB actions with predefined list
+  const mergedActions = [...new Set([...allActions, ...logActions])];
+  if (mergedActions.length > 0) {
+    let sel = document.getElementById('logAction');
+    let curVal = sel.value;
+    sel.innerHTML = '<option value="">全部操作</option>' +
+      mergedActions.map(a => `<option value="${a}" ${a===curVal?'selected':''}>${a}</option>`).join('');
+  }
+
+  // Render table
+  const container = document.getElementById('logsTable');
+  if (data.logs.length === 0) {
+    container.innerHTML = '<div style="text-align:center;color:var(--text2);padding:40px;">暂无操作日志</div>';
+    document.getElementById('logPagination').innerHTML = '';
+    return;
+  }
+
+  const actionColors = {
+    '登录': '#4f46e5', '退出': '#94a3b8', '创建用户': '#10b981', '删除用户': '#ef4444',
+    '更新用户': '#f59e0b', '添加学科': '#10b981', '删除学科': '#ef4444',
+    '添加模板': '#10b981', '删除模板': '#ef4444', '生成任务': '#8b5cf6',
+    '完成': '#10b981', '取消完成': '#f59e0b', '上传图片': '#3b82f6', '删除图片': '#ef4444',
+    '数据备份': '#06b6d4', '数据恢复': '#ef4444'
+  };
+
+  let html = `<table>
+    <thead><tr>
+      <th>时间</th><th>操作者</th><th>操作类型</th><th>详情</th><th>IP地址</th><th>设备</th>
+    </tr></thead><tbody>`;
+
+  for (const log of data.logs) {
+    const color = actionColors[log.action] || '#64748b';
+    html += `<tr>
+      <td style="font-size:0.78rem;color:var(--text2);white-space:nowrap;">${log.created_at}</td>
+      <td><strong>${escHtml(log.username || '匿名')}</strong></td>
+      <td><span style="display:inline-block;padding:2px 10px;border-radius:12px;font-size:0.72rem;font-weight:700;color:#fff;background:${color};">${log.action}</span></td>
+      <td style="font-size:0.8rem;max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escHtml(log.detail)}">${escHtml(log.detail)}</td>
+      <td style="font-family:monospace;font-size:0.75rem;">${escHtml(log.ip)}</td>
+      <td style="font-size:0.75rem;color:var(--text2);">${escHtml(log.device)}</td>
+    </tr>`;
+  }
+  html += '</tbody></table>';
+  container.innerHTML = html;
+
+  // Pagination
+  let pagHtml = '';
+  pagHtml += `<button class="btn btn-outline btn-sm" onclick="loadLogs(1)" ${page===1?'disabled':''}>首页</button>`;
+  pagHtml += `<button class="btn btn-outline btn-sm" onclick="loadLogs(${page-1})" ${page===1?'disabled':''}>上一页</button>`;
+  pagHtml += `<span style="font-size:0.82rem;color:var(--text2);">第 ${page}/${data.total_pages} 页 (共 ${data.total} 条)</span>`;
+  pagHtml += `<button class="btn btn-outline btn-sm" onclick="loadLogs(${page+1})" ${page>=data.total_pages?'disabled':''}>下一页</button>`;
+  pagHtml += `<button class="btn btn-outline btn-sm" onclick="loadLogs(${data.total_pages})" ${page>=data.total_pages?'disabled':''}>末页</button>`;
+  document.getElementById('logPagination').innerHTML = pagHtml;
+}
+
+// ==================== Init ====================
+async function init() {
+  await fetchSubjects();
+  loadDashboard();
+  // Set default month for photo gallery
+  const now = new Date();
+  document.getElementById('photoMonth').value = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0');
+  // Set default date range for logs
+  const today = now.toISOString().split('T')[0];
+  const monthAgo = new Date(now.getTime() - 30*86400000).toISOString().split('T')[0];
+  document.getElementById('logFrom').value = monthAgo;
+  document.getElementById('logTo').value = today;
+}
+// Don't auto-run init - checkAuth handles it
+checkAuth();
+</script>
+</body>
+</html>

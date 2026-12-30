@@ -1,0 +1,47 @@
+# ===== 本地环境与密钥 =====
+.env
+.env.*
+!.env.example
+workbench/.env
+workbench/data/
+
+# ===== 运行时数据（各站账号库 / 上传 / 日志，由 Docker 卷挂载，不入版本控制）=====
+apps/danci/data/
+apps/quote-system/data/
+apps/quote-system/instance/
+apps/ssh/data/
+apps/txl/data/
+apps/vocab/data/
+apps/zuoye/data/
+apps/zuoye/uploads/
+apps/*/uploads/
+# 注意：apps/gongshi/data/ 是公式、换算、元素周期表等静态数据，Dockerfile 需要 COPY，保留跟踪
+# 注意：workbench/legacy-users.json 被 workbench/Dockerfile COPY 进镜像，随仓库跟踪（含旧系统密码哈希，勿公开）
+
+# ===== 旧版源码与备份副本（部署实际用的是 apps/ + workbench/ + gateway/，以下根目录旧副本不入库）=====
+/20260514100755/
+/danci/
+/gongshi/
+/公式/
+/初中单词/
+/ssh/
+/txl/
+/tongxunlu/
+/zuoye/
+
+# ===== 依赖 / 缓存 / 归档 / 临时产物 =====
+node_modules/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+*.log
+*.tmp
+*.bak
+*.swp
+.DS_Store
+Thumbs.db

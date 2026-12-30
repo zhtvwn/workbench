@@ -1,0 +1,15 @@
+services:
+  tel:
+    build: .
+    container_name: tel
+    image: tel:latest
+    restart: unless-stopped
+    ports:
+      - "8500:8000"          # 左边是 NAS 上访问的端口，可按需修改
+    volumes:
+      - ./data:/data         # 数据库与初始导入文件存放目录（持久化）
+    environment:
+      - SESSION_DAYS=7            # 「记住我」登录有效期（天）
+      - SESSION_IDLE_MINUTES=30   # 无操作自动登出（分钟），0 = 不启用
+      - TRUST_PROXY=1             # 信任的反向代理层数（用于取访客真实 IP），直连填 0
+      - TZ=Asia/Shanghai          # 时区（日志时间用）

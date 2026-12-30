@@ -1,0 +1,24 @@
+# 报价单管理系统 Docker Compose
+services:
+  web:
+    build:
+      context: .
+    # 可选修改平台: 如果是ARM架构改为 linux/arm64 或 linux/arm/v7
+    # platform: linux/amd64
+    container_name: quote-system
+    ports:
+      # 宿主机端口 9100（原 5000 与 ssh 服务冲突）；容器内仍是 5000
+      - "9100:5000"
+    volumes:
+      # 持久化数据库
+      - ./data:/app/data
+    environment:
+      - FLASK_ENV=production
+    restart: unless-stopped
+    healthcheck:
+      # 基础镜像 python:3.11-slim 不带 curl，改用镜像自带的 python 探活（/ 会 302 到 /login，urllib 自动跟随）
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s

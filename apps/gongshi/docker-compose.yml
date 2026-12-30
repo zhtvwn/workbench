@@ -1,0 +1,13 @@
+services:
+  gonshi:
+    build: .
+    container_name: gonshi-formula
+    ports:
+      - "3333:3000"
+    restart: unless-stopped
+    environment:
+      - PORT=3000
+      - TZ=Asia/Shanghai
+    # 只读挂载 data 目录，便于在 NAS 上直接改数据后重启生效
+    volumes:
+      - ./data:/app/data:ro

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<title>珠海传媒集团通讯录 - 登录</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="login-body">
+<div class="login-card">
+  <div class="login-logo">
+    <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6">
+      <rect x="4" y="3" width="16" height="18" rx="2.5"/>
+      <circle cx="10" cy="9" r="2.2"/>
+      <path d="M6.5 16c.6-1.8 2-2.6 3.5-2.6s2.9.8 3.5 2.6M15 8h3M15 11h3"/>
+    </svg>
+  </div>
+  <h1>珠海传媒集团通讯录</h1>
+  <p class="login-sub">请使用账号登录后查询联系人</p>
+  <form id="login-form" autocomplete="off">
+    <div class="field">
+      <label for="username">用户名</label>
+      <input id="username" name="username" type="text" required autofocus
+             autocapitalize="off" autocorrect="off" spellcheck="false"
+             placeholder="请输入用户名">
+    </div>
+    <div class="field">
+      <label for="password">密码</label>
+      <div class="pwd-wrap">
+        <input id="password" name="password" type="password" required
+               placeholder="请输入密码">
+        <button type="button" class="pwd-toggle" id="pwd-toggle">显示</button>
+      </div>
+    </div>
+    <div id="login-error" class="error-msg" hidden></div>
+    <div class="field remember-line">
+      <label class="checkbox-line" for="remember">
+        <span>记住我（{{ '%g'|format(session_days) }} 天内免登录）</span>
+        <input type="checkbox" id="remember" checked>
+      </label>
+    </div>
+    <button type="submit" class="btn btn-primary btn-block" id="login-btn">登 录</button>
+  </form>
+</div>
+<script src="/static/login.js"></script>
+</body>
+</html>

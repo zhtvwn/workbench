@@ -1,0 +1,76 @@
+{
+  "version": 2,
+  "settings": {
+    "title": "工作台",
+    "subtitle": "学生学习与工作事务，都在这里。",
+    "groups": [
+      { "key": "study", "title": "学生学习", "hint": "背单词 · 公式手册 · 打卡", "locked": false },
+      { "key": "work", "title": "工作事务", "hint": "报价 · 通讯录 · 运维", "locked": false }
+    ]
+  },
+  "sites": [
+    {
+      "group": "study",
+      "name": "初中英语单词背诵",
+      "desc": "单词背诵、进度记录与错题复习。",
+      "url": "",
+      "key": "danci",
+      "icon": "book",
+      "visible": true
+    },
+    {
+      "group": "study",
+      "name": "初中考纲词汇",
+      "desc": "考纲词汇背单词与自测。",
+      "url": "",
+      "key": "vocab",
+      "icon": "book",
+      "visible": true
+    },
+    {
+      "group": "study",
+      "name": "初中数理化公式手册",
+      "desc": "公式、单位换算与元素周期表。",
+      "url": "",
+      "key": "gongshi",
+      "icon": "flask",
+      "visible": true
+    },
+    {
+      "group": "study",
+      "name": "初二暑假打卡",
+      "desc": "暑假作业上传与每日打卡。",
+      "url": "",
+      "key": "zuoye",
+      "icon": "clock",
+      "visible": true
+    },
+    {
+      "group": "work",
+      "name": "报价单管理系统",
+      "desc": "报价单、模板与客户管理。",
+      "url": "",
+      "key": "quote-system",
+      "icon": "doc",
+      "visible": true
+    },
+    {
+      "group": "work",
+      "name": "珠海传媒集团通讯录",
+      "desc": "单位内部通讯录，按部门查找联系人。",
+      "url": "",
+      "key": "txl",
+      "icon": "contacts",
+      "visible": true
+    },
+    {
+      "group": "work",
+      "name": "SSH 在线运维平台",
+      "desc": "Web 终端、主机与命令管理。",
+      "url": "",
+      "key": "ssh",
+      "icon": "code",
+      "visible": true
+    }
+  ]
+}

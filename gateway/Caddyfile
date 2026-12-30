@@ -1,0 +1,78 @@
+# 个人工作台 · 统一网关（Caddy 2）
+#
+# 访问模型（同一台主机、不同端口 = 同一主机名；Cookie 不区分端口，所以登录一次全站通）：
+#   :18090  工作台门户（侧边栏 + 内嵌系统 + 登录页），自己管登录  -> workbench:8090
+#   :18091  SSH 在线运维平台     -> ssh:5000        （X-Auth-Site: ssh）
+#   :18092  初中数理化公式手册    -> gongshi:3000    （X-Auth-Site: gongshi）
+#   :18093  初二暑假打卡         -> zuoye:5000      （X-Auth-Site: zuoye）
+#   :18094  通讯录              -> txl:8000        （X-Auth-Site: txl）
+#   :18095  初中考纲词汇         -> vocab:8800      （X-Auth-Site: vocab）
+#   :18096  初中英语单词背诵      -> danci:9090      （X-Auth-Site: danci）
+#   :18097  报价单管理系统       -> quote-system:5000（X-Auth-Site: quote-system）
+#
+# 单点登录：
+#   1) 每个站点块先删掉客户端可能伪造的 X-Auth-* 头；
+#   2) forward_auth 调工作台 /api/auth/verify，带 X-Auth-Site=<系统 key>；
+#      200 放行 / 401 未登录（回门户）/ 403 无权限（回门户 ?denied=1）；
+#   3) 放行时 copy_headers 把 X-Auth-User、X-Auth-Role 交给上游应用，
+#      各子站（SSO_HEADER_AUTH=1）看到这两个头即按该用户名自动登录。
+# 注意：请始终用同一个地址访问（例如始终 http://NAS的IP:18090），
+#      混用 IP 和主机名会导致 Cookie 不共享，需要重新登录。
+# 改了本文件后必须重启网关才会生效：docker compose restart gateway
+{
+	admin off
+}
+
+# 7 个子站共用的鉴权 + 转发模板：参数依次为「上游地址」「系统 key」
+(app_sso) {
+	route {
+		request_header -X-Auth-User
+		request_header -X-Auth-Role
+		forward_auth workbench:8090 {
+			uri /api/auth/verify
+			header_up X-Auth-Site {args[1]}
+			copy_headers X-Auth-User X-Auth-Role
+			@unauth status 401
+			handle_response @unauth {
+				redir http://{http.request.host}:18090/ 302
+			}
+			@forbidden status 403
+			handle_response @forbidden {
+				redir http://{http.request.host}:18090/?denied=1 302
+			}
+		}
+		reverse_proxy {args[0]}
+	}
+}
+
+:18090 {
+	reverse_proxy workbench:8090
+}
+
+:18091 {
+	import app_sso ssh:5000 ssh
+}
+
+:18092 {
+	import app_sso gongshi:3000 gongshi
+}
+
+:18093 {
+	import app_sso zuoye:5000 zuoye
+}
+
+:18094 {
+	import app_sso txl:8000 txl
+}
+
+:18095 {
+	import app_sso vocab:8800 vocab
+}
+
+:18096 {
+	import app_sso danci:9090 danci
+}
+
+:18097 {
+	import app_sso quote-system:5000 quote-system
+}

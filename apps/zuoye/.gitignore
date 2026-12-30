@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# 数据库（用户数据不入 git）
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# 用户数据目录（NAS 上用卷挂载，私有数据不入 git）
+data/
+uploads/
+
+# 打包产物
+summer-vacation-checkin.tar.gz
+
+# 环境与密钥
+.env
+.venv/
+venv/
+env/
+
+# IDE / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 日志
+*.log
+
+# 工具
+.codebuddy/

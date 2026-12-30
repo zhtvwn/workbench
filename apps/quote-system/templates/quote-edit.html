@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ '编辑' if quote else '新建' }}报价单 - 报价单管理系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .draggable-row { transition: all 0.2s ease; }
+        .draggable-row.dragging { opacity: 0.4; background: #eef2ff; }
+        .draggable-row.drag-over { border-top: 3px solid #6366f1 !important; }
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white !important; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- 导航栏 -->
+    <nav class="bg-white shadow-sm border-b border-gray-200 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <div class="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center mr-3">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                    </div>
+                    <span class="text-lg font-semibold text-gray-800">报价单管理系统</span>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="{{ url_for('dashboard') }}" class="text-sm text-gray-600 hover:text-gray-900">控制台</a>
+                    <a href="{{ url_for('quote_list') }}" class="text-sm text-gray-600 hover:text-gray-900">报价单</a>
+                    <span class="text-sm text-gray-600">{{ current_user.username }}</span>
+                    <a href="{{ url_for('logout') }}" class="text-sm text-red-600 hover:text-red-700">退出</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="flex no-print">
+        <!-- 侧边栏 -->
+        <aside class="w-64 bg-white border-r border-gray-200 min-h-screen">
+            <nav class="p-4 space-y-1">
+                <a href="{{ url_for('dashboard') }}" class="flex items-center px-4 py-3 text-gray-600 hover:bg-gray-50 rounded-lg transition">
+                    <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
+                    </svg>
+                    控制台
+                </a>
+                <a href="{{ url_for('quote_list') }}" class="flex items-center px-4 py-3 text-gray-700 bg-gray-100 rounded-lg">
+                    <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                    报价单管理
+                </a>
+                <a href="{{ url_for('quote_create') }}" class="flex items-center px-4 py-3 text-gray-600 hover:bg-gray-50 rounded-lg transition">
+                    <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                    新建报价单
+                </a>
+                <a href="{{ url_for('template_list') }}" class="flex items-center px-4 py-3 text-gray-600 hover:bg-gray-50 rounded-lg transition">
+                    <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"></path>
+                    </svg>
+                    模板管理
+                </a>
+                {% if current_user.role == 'admin' %}
+                <a href="{{ url_for('user_list') }}" class="flex items-center px-4 py-3 text-gray-600 hover:bg-gray-50 rounded-lg transition">
+                    <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                    </svg>
+                    用户管理
+                </a>
+                {% endif %}
+            </nav>
+        </aside>
+
+        <!-- 主内容 -->
+        <main class="flex-1 p-8">
+            <div class="mb-6">
+                <h1 class="text-2xl font-bold text-gray-800">{{ '编辑' if quote else '新建' }}报价单</h1>
+                <p class="text-gray-500">{{ '修改报价单信息' if quote else '创建新的报价单' }}</p>
+            </div>
+
+            <form method="POST" id="quoteForm">
+                <!-- 基本信息 -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-6">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">基本信息</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">报价单号 *</label>
+                            <input type="text" name="quote_number" required value="{{ quote.quote_number or quote_number }}"
+                                class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">报价人</label>
+                            <input type="text" name="salesperson" value="{{ quote.salesperson or '' }}"
+                                class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                                placeholder="请输入报价人姓名">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">报价人电话</label>
+                            <input type="text" name="salesperson_phone" value="{{ quote.salesperson_phone or '' }}"
+                                class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                                placeholder="联系电话">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">报价人邮箱</label>
+                            <input type="email" name="salesperson_email" value="{{ quote.salesperson_email or '' }}"
+                                class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                                placeholder="电子邮箱">
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">选择模板</label>
+                        <select name="template_id" class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 max-w-xs">
+                            <option value="">请选择模板</option>
+                            {% for t in templates %}
+                            <option value="{{ t.id }}" {% if (quote and quote.template_id == t.id) or (not quote and current_user.default_template_id == t.id) %}selected{% endif %}>{{ t.name }}{% if current_user.default_template_id == t.id %}（默认）{% endif %}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 客户信息 -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-6">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">客户信息</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">联系人姓名</label>
+                            <input type="text" name="customer_name" value="{{ quote.customer_name or '' }}"
+                                class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                                placeholder="请输入联系人姓名">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">客户公司</label>
+                            <input type="text" name="customer_company" value="{{ quote.customer_company or '' }}"
+                                class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                                placeholder="请输入客户公司名称">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">联系电话</label>
+                            <input type="text" name="customer_phone" value="{{ quote.customer_phone or '' }}"
+                                class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                                placeholder="请输入联系电话">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">电子邮箱</label>
+                            <input type="email" name="customer_email" value="{{ quote.customer_email or '' }}"
+                                class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                                placeholder="请输入电子邮箱">
+                        </div>
+                        <div class="col-span-2">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">客户地址</label>
+                            <input type="text" name="customer_address" value="{{ quote.customer_address or '' }}"
+                                class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                                placeholder="请输入客户地址">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 报价明细 -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-6">
+                    <div class="flex justify-between items-center mb-4 sticky top-0 z-10 bg-white py-3 -mx-6 px-6 border-b border-gray-100" style="margin-top:-24px;">
+                        <h3 class="text-lg font-semibold text-gray-800">报价明细</h3>
+                        <div class="flex items-center gap-3">
+                            <!-- 当前类别显示 -->
+                            <div id="currentCategoryDisplay" class="flex items-center text-sm text-gray-500">
+                                <span class="mr-1">当前类别：</span>
+                                <span id="currentCategoryLabel" class="font-medium text-gray-700">无</span>
+                                <button type="button" onclick="clearCategory()" id="clearCategoryBtn" class="ml-2 text-xs text-red-400 hover:text-red-600 hidden" title="清除类别">×</button>
+                            </div>
+                            <!-- 添加类别按钮 -->
+                            <button type="button" onclick="addCategory()" class="flex items-center px-3 py-1.5 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700 transition cursor-pointer">
+                                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                                </svg>
+                                添加类别
+                            </button>
+                            <!-- 添加行按钮 -->
+                            <button type="button" onclick="addItem()" class="flex items-center px-3 py-1.5 bg-indigo-600 text-white text-sm rounded-lg hover:bg-indigo-700 transition cursor-pointer">
+                                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                                </svg>
+                                添加行
+                            </button>
+                        </div>
+                    </div>
+
+                    <datalist id="categoryList">
+                        {% if quote and quote.items %}
+                        {% for item in quote.items %}
+                            {% if item.category %}
+                                <option value="{{ item.category }}">
+                            {% endif %}
+                        {% endfor %}
+                        {% endif %}
+                    </datalist>
+                    <div>
+                        <table class="w-full" id="itemsTable">
+                            <thead style="position: sticky; top: 62px; z-index: 5;">
+                                <tr class="text-left text-sm text-gray-500 border-b bg-white">
+                                    <th class="pb-3 font-medium w-8"></th>
+                                    <th class="pb-3 font-medium w-16">序号</th>
+                                    <th class="pb-3 font-medium w-28">产品名称</th>
+                                    <th class="pb-3 font-medium w-40">产品描述</th>
+                                    <th class="pb-3 font-medium w-28">规格型号</th>
+                                    <th class="pb-3 font-medium w-40">产品参数</th>
+                                    <th class="pb-3 font-medium w-24">单位</th>
+                                    <th class="pb-3 font-medium w-28">数量</th>
+                                    <th class="pb-3 font-medium w-32">单价</th>
+                                    <th class="pb-3 font-medium w-32">金额</th>
+                                    <th class="pb-3 font-medium w-16"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="itemsBody">
+                                {% if quote and quote.items %}
+                                    {% set ns = namespace(current_cat='__NONE__') %}
+                                    {% for item in quote.items %}
+                                        {% set cat = item.category or '' %}
+                                        {% if cat != ns.current_cat %}
+                                        <tr class="category-row bg-indigo-50 border-b border-indigo-100" data-category="{{ cat }}">
+                                            <td colspan="11" class="py-2 px-3">
+                                                <div class="flex items-center gap-2">
+                                                    <span class="w-1 h-5 bg-indigo-500 rounded-full"></span>
+                                                    <input type="text" class="category-name-input w-40 px-2 py-1 border border-indigo-300 rounded text-sm font-semibold text-indigo-700 bg-white" 
+                                                           value="{{ cat or '' }}" placeholder="输入类别名称"
+                                                           onchange="onCategoryNameChange(this)" onblur="onCategoryNameChange(this)">
+                                                    <button type="button" onclick="removeCategoryRow(this)" class="text-red-400 hover:text-red-600 text-xs font-normal" title="删除此类别及下属行">删除类别</button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                            {% set ns.current_cat = cat %}
+                                        {% endif %}
+                                        <tr class="item-row border-b border-gray-50 draggable-row" draggable="true" data-category="{{ cat }}">
+                                            <td class="py-2 drag-handle cursor-grab text-gray-400 hover:text-gray-600 text-center select-none" style="font-size:14px;">⋮⋮</td>
+                                            <td class="py-2 text-gray-500 item-no">{{ loop.index }}</td>
+                                            <td class="py-2"><input type="text" name="item_product_name" value="{{ item.product_name or '' }}" class="w-full px-2 py-1.5 border border-gray-300 rounded focus:ring-1 focus:ring-indigo-500" placeholder="产品名称"></td>
+                                            <td class="py-2"><input type="text" name="item_description" value="{{ item.description }}" class="w-full px-2 py-1.5 border border-gray-300 rounded focus:ring-1 focus:ring-indigo-500" placeholder="请输入产品描述"></td>
+                                            <td class="py-2"><input type="text" name="item_specification" value="{{ item.specification }}" class="w-full px-2 py-1.5 border border-gray-300 rounded focus:ring-1 focus:ring-indigo-500" placeholder="规格型号"></td>
+                                            <td class="py-2"><textarea name="item_product_params" rows="1" class="w-full px-2 py-1.5 border border-gray-300 rounded focus:ring-1 focus:ring-indigo-500 resize-none overflow-y-auto" placeholder="产品参数" style="max-height:72px;">{{ item.product_params or '' }}</textarea></td>
+                                            <td class="py-2"><input type="text" name="item_unit" value="{{ item.unit }}" class="w-full px-2 py-1.5 border border-gray-300 rounded focus:ring-1 focus:ring-indigo-500" placeholder="单位"></td>
+                                            <td class="py-2"><input type="number" name="item_quantity" value="{{ item.quantity }}" step="0.01" onchange="calculateAmount(this)" class="w-full px-2 py-1.5 border border-gray-300 rounded focus:ring-1 focus:ring-indigo-500"></td>
+                                            <td class="py-2"><input type="number" name="item_price" value="{{ item.unit_price }}" step="0.01" onchange="calculateAmount(this)" class="w-full px-2 py-1.5 border border-gray-300 rounded focus:ring-1 focus:ring-indigo-500"></td>
+                                            <td class="py-2"><input type="text" class="item-amount w-full px-2 py-1.5 border border-gray-200 rounded bg-gray-50" readonly value="{{ '%.2f'|format(item.amount) }}"></td>
+                                            <td class="py-2"><button type="button" onclick="removeItem(this)" class="text-red-500 hover:text-red-700 cursor-pointer">×</button></td>
+                                            <input type="hidden" name="item_category" value="{{ cat }}">
+                                        </tr>
+                                    {% endfor %}
+                                {% else %}
+                                <!-- 新建模式：默认一行空类别 + 一行空项目 -->
+                                <tr class="category-row bg-indigo-50 border-b border-indigo-100" data-category="">
+                                    <td colspan="11" class="py-2 px-3">
+                                        <div class="flex items-center gap-2">
+                                            <span class="w-1 h-5 bg-indigo-500 rounded-full"></span>
+                                            <input type="text" class="category-name-input w-40 px-2 py-1 border border-indigo-300 rounded text-sm font-semibold text-indigo-700 bg-white" 
+                                                   value="" placeholder="输入类别名称"
+                                                   onchange="onCategoryNameChange(this)" onblur="onCategoryNameChange(this)">
+                                            <button type="button" onclick="removeCategoryRow(this)" class="text-red-400 hover:text-red-600 text-xs font-normal" title="删除此类别及下属行">删除类别</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr class="item-row border-b border-gray-50 draggable-row" draggable="true" data-category="">
+                                    <td class="py-2 drag-handle cursor-grab text-gray-400 hover:text-gray-600 text-center select-none" style="font-size:14px;">⋮⋮</td>
+                                    <td class="py-2 text-gray-500 item-no">1</td>
+                                    <td class="py-2"><input type="text" name="item_product_name" class="w-full px-2 py-1.5 border border-gray-300 rounded focus:ring-1 focus:ring-indigo-500" placeholder="产品名称"></td>
+                                    <td class="py-2"><input type="text" name="item_description" class="w-full px-2 py-1.5 border border-gray-300 rounded focus:ring-1 focus:ring-indigo-500" placeholder="请输入产品描述"></td>
+                                    <td class="py-2"><input type="text" name="item_specification" class="w-full px-2 py-1.5 border border-gray-300 rounded focus:ring-1 focus:ring-indigo-500" placeholder="规格型号"></td>
+                                    <td class="py-2"><textarea name="item_product_params" rows="1" class="w-full px-2 py-1.5 border border-gray-300 rounded focus:ring-1 focus:ring-indigo-500 resize-none overflow-y-auto" placeholder="产品参数" style="max-height:72px;"></textarea></td>
+                                    <td class="py-2"><input type="text" name="item_unit" value="项" class="w-full px-2 py-1.5 border border-gray-300 rounded focus:ring-1 focus:ring-indigo-500"></td>
+                                    <td class="py-2"><input type="number" name="item_quantity" value="1" step="0.01" onchange="calculateAmount(this)" class="w-full px-2 py-1.5 border border-gray-300 rounded focus:ring-1 focus:ring-indigo-500"></td>
+                                    <td class="py-2"><input type="number" name="item_price" value="0" step="0.01" onchange="calculateAmount(this)" class="w-full px-2 py-1.5 border border-gray-300 rounded focus:ring-1 focus:ring-indigo-500"></td>
+                                    <td class="py-2"><input type="text" class="item-amount w-full px-2 py-1.5 border border-gray-200 rounded bg-gray-50" readonly value="0.00"></td>
+                                    <td class="py-2"><button type="button" onclick="removeItem(this)" class="text-red-500 hover:text-red-700 cursor-pointer">×</button></td>
+                                    <input type="hidden" name="item_category" value="">
+                                </tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 其他信息 -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-6">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">其他信息</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="flex items-center">
+                            <input type="checkbox" name="price_includes_tax" id="priceIncludesTax" {% if quote and quote.price_includes_tax or not quote %}checked{% endif %} onchange="calculateTotals()"
+                                class="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500">
+                            <label for="priceIncludesTax" class="ml-2 text-sm font-medium text-gray-700">明细价格含税</label>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">税率 (%)</label>
+                            <input type="number" name="tax_rate" id="taxRate" value="{{ quote.tax_rate if quote else 0 }}" step="0.01" onchange="calculateTotals()"
+                                class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">有效期 (天)</label>
+                            <input type="number" name="valid_days" value="{{ quote.valid_days if quote else 30 }}"
+                                class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                        </div>
+                        <div class="col-span-2">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">备注</label>
+                            <textarea name="notes" rows="3" class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" placeholder="请输入备注信息">{{ quote.notes or '' }}</textarea>
+                        </div>
+                    </div>
+
+                    <!-- 金额汇总 -->
+                    <div class="mt-6 border-t border-gray-100 pt-6">
+                        <div class="flex justify-end">
+                            <div class="w-64 space-y-2">
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-600" id="subtotalLabel">合计金额：</span>
+                                    <span class="text-black" id="subtotal">¥0.00</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-600">税额：</span>
+                                    <span class="text-black" id="taxAmount">¥0.00</span>
+                                </div>
+                                <div class="flex justify-between text-lg font-bold border-t border-gray-200 pt-2">
+                                    <span class="text-gray-800" id="totalLabel">总计：</span>
+                                    <span class="text-black" id="totalAmount">¥0.00</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end space-x-4">
+                    <a href="{{ url_for('quote_list') }}" class="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition cursor-pointer">
+                        取消
+                    </a>
+                    <button type="submit" class="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition cursor-pointer">
+                        保存报价单
+                    </button>
+                </div>
+            </form>
+        </main>
+    </div>
+
+    <script>
+        // 当前活动类别名称
+        let currentCategory = '';
+
+        // ========== 类别管理 ==========
+
+        // 在表格中插入一个类别行（不含提示框，直接插入行）
+        function addCategory() {
+            const tbody = document.getElementById('itemsBody');
+            const catRow = createCategoryRow('');
+            tbody.appendChild(catRow);
+            // 聚焦到新类别行的输入框
+            const input = catRow.querySelector('.category-name-input');
+            input.focus();
+            // 同时追加一行空白项目行
+            addItemRow(catRow);
+        }
+
+        // 创建类别行 DOM
+        function createCategoryRow(catName) {
+            const tr = document.createElement('tr');
+            tr.className = 'category-row bg-indigo-50 border-b border-indigo-100';
+            tr.setAttribute('data-category', catName);
+            tr.innerHTML = `
+                <td colspan="11" class="py-2 px-3">
+                    <div class="flex items-center gap-2">
+                        <span class="w-1 h-5 bg-indigo-500 rounded-full"></span>
+                        <input type="text" class="category-name-input w-40 px-2 py-1 border border-indigo-300 rounded text-sm font-semibold text-indigo-700 bg-white" 
+                               value="${escapeHtml(catName)}" placeholder="输入类别名称"
+                               onchange="onCategoryNameChange(this)" onblur="onCategoryNameChange(this)">
+                        <button type="button" onclick="removeCategoryRow(this)" class="text-red-400 hover:text-red-600 text-xs font-normal" title="删除此类别及下属行">删除类别</button>
+                    </div>
+                </td>`;
+            return tr;
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // 类别名称变更：更新 data-category 和下属行
+        function onCategoryNameChange(input) {
+            const catRow = input.closest('.category-row');
+            const newName = input.value.trim();
+            catRow.setAttribute('data-category', newName);
+            currentCategory = newName;
+            updateCategoryDisplay();
+            syncItemCategories(catRow, newName);
+        }
+
+        // 将某个类别行下方的项目行类别同步
+        function syncItemCategories(catRow, catName) {
+            let row = catRow.nextElementSibling;
+            while (row && !row.classList.contains('category-row')) {
+                if (row.classList.contains('item-row')) {
+                    row.setAttribute('data-category', catName);
+                    const hiddenInput = row.querySelector('input[name="item_category"]');
+                    if (hiddenInput) hiddenInput.value = catName;
+                }
+                row = row.nextElementSibling;
+            }
+        }
+
+        // 删除类别行及其下所有项目行
+        function removeCategoryRow(btn) {
+            const catRow = btn.closest('.category-row');
+            // 先删除下属所有项目行
+            let row = catRow.nextElementSibling;
+            while (row && !row.classList.contains('category-row')) {
+                const next = row.nextElementSibling;
+                if (row.classList.contains('item-row')) row.remove();
+                row = next;
+            }
+            catRow.remove();
+            syncAllCategoryInputs();
+            updateCategoryDisplay();
+            updateRowNumbers();
+            calculateTotals();
+        }
+
+        // ========== 当前类别显示 ==========
+
+        function updateCategoryDisplay() {
+            const label = document.getElementById('currentCategoryLabel');
+            const clearBtn = document.getElementById('clearCategoryBtn');
+            if (currentCategory) {
+                label.textContent = currentCategory;
+                clearBtn.classList.remove('hidden');
+            } else {
+                label.textContent = '无';
+                clearBtn.classList.add('hidden');
+            }
+        }
+
+        function clearCategory() {
+            currentCategory = '';
+            updateCategoryDisplay();
+        }
+
+        // ========== 添加 / 删除项目行 ==========
+
+        // 创建项目行 DOM
+        function createItemRowDOM(categoryValue) {
+            const tr = document.createElement('tr');
+            tr.className = 'item-row border-b border-gray-50 draggable-row';
+            tr.draggable = true;
+            tr.setAttribute('data-category', categoryValue || '');
+            tr.innerHTML = `
+                <td class="py-2 drag-handle cursor-grab text-gray-400 hover:text-gray-600 text-center select-none" style="font-size:14px;">⋮⋮</td>
+                <td class="py-2 text-gray-500 item-no">0</td>
+                <td class="py-2"><input type="text" name="item_product_name" class="w-full px-2 py-1.5 border border-gray-300 rounded focus:ring-1 focus:ring-indigo-500" placeholder="产品名称"></td>
+                <td class="py-2"><input type="text" name="item_description" class="w-full px-2 py-1.5 border border-gray-300 rounded focus:ring-1 focus:ring-indigo-500" placeholder="请输入产品描述"></td>
+                <td class="py-2"><input type="text" name="item_specification" class="w-full px-2 py-1.5 border border-gray-300 rounded focus:ring-1 focus:ring-indigo-500" placeholder="规格型号"></td>
+                <td class="py-2"><textarea name="item_product_params" rows="1" class="w-full px-2 py-1.5 border border-gray-300 rounded focus:ring-1 focus:ring-indigo-500 resize-none overflow-y-auto" placeholder="产品参数" style="max-height:72px;"></textarea></td>
+                <td class="py-2"><input type="text" name="item_unit" value="项" class="w-full px-2 py-1.5 border border-gray-300 rounded focus:ring-1 focus:ring-indigo-500"></td>
+                <td class="py-2"><input type="number" name="item_quantity" value="1" step="0.01" onchange="calculateAmount(this)" class="w-full px-2 py-1.5 border border-gray-300 rounded focus:ring-1 focus:ring-indigo-500"></td>
+                <td class="py-2"><input type="number" name="item_price" value="0" step="0.01" onchange="calculateAmount(this)" class="w-full px-2 py-1.5 border border-gray-300 rounded focus:ring-1 focus:ring-indigo-500"></td>
+                <td class="py-2"><input type="text" class="item-amount w-full px-2 py-1.5 border border-gray-200 rounded bg-gray-50" readonly value="0.00"></td>
+                <td class="py-2"><button type="button" onclick="removeItem(this)" class="text-red-500 hover:text-red-700 cursor-pointer">×</button></td>`;
+            // 隐藏的类别字段（后端提交用）
+            const hiddenCat = document.createElement('input');
+            hiddenCat.type = 'hidden';
+            hiddenCat.name = 'item_category';
+            hiddenCat.value = categoryValue || '';
+            tr.appendChild(hiddenCat);
+            return tr;
+        }
+
+        // 在某类别行后添加项目行
+        function addItemRow(afterCategoryRow) {
+            const tbody = document.getElementById('itemsBody');
+            const catName = afterCategoryRow ? afterCategoryRow.getAttribute('data-category') : (currentCategory || '');
+            const newRow = createItemRowDOM(catName);
+
+            if (afterCategoryRow) {
+                // 插入到该类别块的末尾（下一个类别行之前）
+                let insertAfter = afterCategoryRow;
+                let next = insertAfter.nextElementSibling;
+                while (next && !next.classList.contains('category-row')) {
+                    insertAfter = next;
+                    next = next.nextElementSibling;
+                }
+                tbody.insertBefore(newRow, insertAfter.nextElementSibling);
+            } else {
+                // 找到当前类别的最后位置插入
+                const catRows = tbody.querySelectorAll('.category-row');
+                let targetCatRow = null;
+                for (const cr of catRows) {
+                    if (cr.getAttribute('data-category') === currentCategory) {
+                        targetCatRow = cr;
+                        break;
+                    }
+                }
+                if (targetCatRow) {
+                    let insertAfter = targetCatRow;
+                    let next = insertAfter.nextElementSibling;
+                    while (next && !next.classList.contains('category-row')) {
+                        insertAfter = next;
+                        next = next.nextElementSibling;
+                    }
+                    tbody.insertBefore(newRow, insertAfter.nextElementSibling);
+                } else if (catRows.length > 0) {
+                    // 默认插到最后一个类别行之后
+                    const lastCat = catRows[catRows.length - 1];
+                    tbody.insertBefore(newRow, null);
+                } else {
+                    tbody.appendChild(newRow);
+                }
+            }
+
+            updateRowNumbers();
+            calculateTotals();
+        }
+
+        // 公共 addItem() - 供按钮调用
+        function addItem() {
+            const tbody = document.getElementById('itemsBody');
+            const catRows = tbody.querySelectorAll('.category-row');
+
+            if (catRows.length === 0) {
+                // 没有类别行，先追加到末尾
+                const newRow = createItemRowDOM('');
+                tbody.appendChild(newRow);
+            } else {
+                // 找到当前类别行
+                let targetCatRow = null;
+                for (const cr of catRows) {
+                    if (cr.getAttribute('data-category') === currentCategory) {
+                        targetCatRow = cr;
+                        break;
+                    }
+                }
+                if (!targetCatRow) targetCatRow = catRows[catRows.length - 1];
+                addItemRow(targetCatRow);
+            }
+            updateRowNumbers();
+            calculateTotals();
+        }
+
+        // 删除项目行
+        function removeItem(btn) {
+            const row = btn.closest('tr');
+            const tbody = document.getElementById('itemsBody');
+            const itemRows = tbody.querySelectorAll('.item-row');
+            if (itemRows.length > 1) {
+                row.remove();
+                updateRowNumbers();
+                calculateTotals();
+            } else {
+                alert('至少需要保留一行报价明细');
+            }
+        }
+
+        // ========== 序号同步 ==========
+
+        function updateRowNumbers() {
+            const rows = document.querySelectorAll('#itemsBody .item-row');
+            rows.forEach((row, index) => {
+                const noEl = row.querySelector('.item-no');
+                if (noEl) noEl.textContent = index + 1;
+            });
+        }
+
+        // 同步所有隐藏 category 值（提交前）
+        function syncAllCategoryInputs() {
+            const tbody = document.getElementById('itemsBody');
+            const allRows = tbody.children;
+            let currentCat = '';
+            for (const row of allRows) {
+                if (row.classList.contains('category-row')) {
+                    currentCat = row.getAttribute('data-category') || '';
+                } else if (row.classList.contains('item-row')) {
+                    row.setAttribute('data-category', currentCat);
+                    const hidden = row.querySelector('input[name="item_category"]');
+                    if (hidden) hidden.value = currentCat;
+                }
+            }
+        }
+
+        // 表单提交前同步
+        document.getElementById('quoteForm').addEventListener('submit', function() {
+            syncAllCategoryInputs();
+        });
+
+        // ========== 拖拽排序 ==========
+        let dragSourceRow = null;
+
+        document.getElementById('itemsBody').addEventListener('dragstart', function(e) {
+            // 只允许从拖拽手柄发起拖动，避免输入框中框选文字时误触
+            if (!e.target.closest('.drag-handle')) {
+                e.preventDefault();
+                return;
+            }
+            dragSourceRow = e.target.closest('.draggable-row');
+            if (!dragSourceRow) return;
+            dragSourceRow.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+        });
+
+        document.getElementById('itemsBody').addEventListener('dragover', function(e) {
+            e.preventDefault();
+            const targetRow = e.target.closest('.draggable-row');
+            if (!targetRow || targetRow === dragSourceRow) return;
+            e.dataTransfer.dropEffect = 'move';
+            targetRow.classList.add('drag-over');
+        });
+
+        document.getElementById('itemsBody').addEventListener('dragleave', function(e) {
+            const targetRow = e.target.closest('.draggable-row');
+            if (targetRow) targetRow.classList.remove('drag-over');
+        });
+
+        document.getElementById('itemsBody').addEventListener('drop', function(e) {
+            e.preventDefault();
+            const targetRow = e.target.closest('.draggable-row');
+            if (!targetRow || !dragSourceRow || targetRow === dragSourceRow) return;
+            targetRow.classList.remove('drag-over');
+            const tbody = document.getElementById('itemsBody');
+            const rect = targetRow.getBoundingClientRect();
+            const midY = (rect.top + rect.bottom) / 2;
+            if (e.clientY < midY) {
+                tbody.insertBefore(dragSourceRow, targetRow);
+            } else {
+                tbody.insertBefore(dragSourceRow, targetRow.nextSibling);
+            }
+            // 拖拽后重新同步类别归属
+            syncAllCategoryInputs();
+            updateRowNumbers();
+            calculateTotals();
+        });
+
+        document.getElementById('itemsBody').addEventListener('dragend', function(e) {
+            if (dragSourceRow) dragSourceRow.classList.remove('dragging');
+            document.querySelectorAll('.draggable-row').forEach(function(r) { r.classList.remove('drag-over'); });
+            dragSourceRow = null;
+        });
+
+        // ========== 金额计算 ==========
+
+        function calculateAmount(input) {
+            const row = input.closest('tr');
+            const quantity = parseFloat(row.querySelector('[name="item_quantity"]').value) || 0;
+            const price = parseFloat(row.querySelector('[name="item_price"]').value) || 0;
+            const amount = quantity * price;
+            row.querySelector('.item-amount').value = amount.toFixed(2);
+            calculateTotals();
+        }
+
+        function calculateTotals() {
+            let subtotal = 0;
+            document.querySelectorAll('.item-amount').forEach(input => {
+                subtotal += parseFloat(input.value) || 0;
+            });
+
+            const taxRate = parseFloat(document.getElementById('taxRate').value) || 0;
+            const priceIncludesTax = document.getElementById('priceIncludesTax').checked;
+
+            if (priceIncludesTax) {
+                const pretaxAmount = taxRate > 0 ? subtotal / (1 + taxRate / 100) : subtotal;
+                const taxAmount = subtotal - pretaxAmount;
+                document.getElementById('subtotalLabel').textContent = '合计金额（税前）：';
+                document.getElementById('subtotal').textContent = '¥' + pretaxAmount.toFixed(2);
+                document.getElementById('taxAmount').textContent = '¥' + taxAmount.toFixed(2);
+                document.getElementById('totalLabel').textContent = '总计（含税）：';
+                document.getElementById('totalAmount').textContent = '¥' + subtotal.toFixed(2);
+            } else {
+                const taxAmount = subtotal * (taxRate / 100);
+                const total = subtotal + taxAmount;
+                document.getElementById('subtotalLabel').textContent = '合计金额：';
+                document.getElementById('subtotal').textContent = '¥' + subtotal.toFixed(2);
+                document.getElementById('taxAmount').textContent = '¥' + taxAmount.toFixed(2);
+                document.getElementById('totalLabel').textContent = '总计（含税）：';
+                document.getElementById('totalAmount').textContent = '¥' + total.toFixed(2);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // 初始化：从页面已有类别行读取 currentCategory
+            const catRows = document.querySelectorAll('#itemsBody .category-row');
+            if (catRows.length > 0) {
+                const lastCat = catRows[catRows.length - 1];
+                currentCategory = lastCat.getAttribute('data-category') || '';
+                updateCategoryDisplay();
+            }
+            calculateTotals();
+            // 初始化 textarea 高度
+            document.querySelectorAll('textarea[name="item_product_params"]').forEach(autoResize);
+        });
+
+        // textarea 自适应高度（上限72px，约3行）
+        function autoResize(ta) {
+            ta.style.height = 'auto';
+            ta.style.height = Math.min(ta.scrollHeight, 72) + 'px';
+        }
+        document.getElementById('itemsBody').addEventListener('input', function(e) {
+            if (e.target.matches('textarea[name="item_product_params"]')) {
+                autoResize(e.target);
+            }
+        });
+    </script>
+</body>
+</html>
